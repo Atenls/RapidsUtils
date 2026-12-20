@@ -66,6 +66,7 @@ public final class RapidsUtilsClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             clientTicks.incrementAndGet();
             store.expireCompleted();
+            ItemSlotTintRenderer.tick(client);
         });
         RapidsDataReceiver.register(store, playerVitals);
         registerKeyBindings(config);

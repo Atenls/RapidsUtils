@@ -12,7 +12,7 @@ import java.util.OptionalInt;
 
 /** DPIM tags are the eligibility boundary; item names are only a color fallback. */
 public final class SlotTintColors {
-    private static final Resolution INELIGIBLE = new Resolution(false, OptionalInt.empty());
+    private static final Resolution INELIGIBLE = new Resolution(false, OptionalInt.empty(), "", false, "", false);
     private final Map<String, Integer> colors;
 
     private SlotTintColors(Map<String, Integer> colors) {
@@ -42,20 +42,33 @@ public final class SlotTintColors {
         }
         try {
             JsonObject tags = JsonParser.parseString(tagsJson).getAsJsonObject();
+            String quality = "";
+            OptionalInt color = OptionalInt.empty();
             for (String key : new String[]{"quality-name*", "quality-name"}) {
                 var value = tags.get(key);
                 if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) {
                     continue;
                 }
-                Integer color = colors.get(normalize(value.getAsString()));
-                if (color != null) {
-                    return new Resolution(true, OptionalInt.of(color));
+                String name = normalize(value.getAsString());
+                if (quality.isBlank()) quality = name;
+                Integer rgb = colors.get(name);
+                if (rgb != null) {
+                    quality = name;
+                    color = OptionalInt.of(rgb);
+                    break;
                 }
             }
-            return new Resolution(true, OptionalInt.empty());
+            String bind = tag(tags, "bind");
+            return new Resolution(true, color, quality, !bind.isEmpty() && !bind.equalsIgnoreCase("false")
+                    && !bind.equals("0"), tag(tags, "sets"), !tag(tags, "weapon-type").isEmpty());
         } catch (RuntimeException exception) {
             return INELIGIBLE;
         }
+    }
+
+    private static String tag(JsonObject tags, String key) {
+        var value = tags.get(key);
+        return value != null && value.isJsonPrimitive() ? value.getAsString().strip() : "";
     }
 
     private static String normalize(String name) {
@@ -64,5 +77,17 @@ public final class SlotTintColors {
         return plain.toString().strip().toLowerCase(Locale.ROOT);
     }
 
-    public record Resolution(boolean eligible, OptionalInt qualityColor) { }
+    public record Resolution(boolean eligible, OptionalInt qualityColor, String quality, boolean bound,
+                             String set, boolean weapon) {
+        public boolean corners() {
+            return quality.equals("卓越") || pulse();
+        }
+
+        public boolean pulse() {
+            return switch (quality) {
+                case "史诗", "传奇", "神话" -> true;
+                default -> false;
+            };
+        }
+    }
 }

@@ -39,6 +39,11 @@ public abstract class HandledScreenMixin implements TooltipScrollHandler {
         ItemSlotTintRenderer.drawSlots(context, ((HandledScreen<?>) (Object) this).getScreenHandler().slots);
     }
 
+    @Inject(method = "drawSlots", at = @At("TAIL"))
+    private void rapidsutils$badges(DrawContext context, int mouseX, int mouseY, CallbackInfo ci) {
+        ItemSlotTintRenderer.drawBadges(context, ((HandledScreen<?>) (Object) this).getScreenHandler().slots);
+    }
+
     @Inject(method = "drawMouseoverTooltip", at = @At("HEAD"))
     private void rapidsutils$rememberDrawer(DrawContext context, int x, int y, CallbackInfo ci) {
         rapidsutils$scroll.beginFrame(focusedSlot);

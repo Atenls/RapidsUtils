@@ -43,4 +43,21 @@ class SlotTintColorsTest {
         assertEquals(0x123456, colors.resolve("{\"quality-name\":\"史诗\"}").qualityColor().orElseThrow());
         assertEquals(0xDDDDDD, colors.resolve("{\"quality-name\":\"普通\"}").qualityColor().orElseThrow());
     }
+
+    @Test
+    void readsEffectTiersAndOnlyExplicitBinding() {
+        var colors = palette();
+        var epic = colors.resolve("""
+                {"quality-name":"史诗","sets":"mist","bind":true,"weapon-type":"sword"}
+                """);
+        assertTrue(epic.bound() && epic.pulse() && epic.corners() && epic.weapon());
+        assertEquals("mist", epic.set());
+        var rare = colors.resolve("""
+                {"quality-name":"卓越","bind":"false","sets":[]}
+                """);
+        assertTrue(rare.corners());
+        assertFalse(rare.bound() || rare.pulse());
+        assertEquals("", rare.set());
+        assertFalse(colors.resolve("{}").corners());
+    }
 }

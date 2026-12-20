@@ -3,6 +3,9 @@ package com.atenls.rapidsutils.client.render;
 import com.atenls.rapidsutils.client.RapidsUtilsClient;
 import com.atenls.rapidsutils.client.config.RapidsConfig;
 import com.atenls.rapidsutils.equipment.SlotTintColors;
+import com.atenls.rapidsutils.equipment.InventoryGains;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.entity.player.PlayerInventory;
 import com.atenls.rapidsutils.text.MinecraftColorParser;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gl.RenderPipelines;
@@ -29,9 +32,58 @@ import java.util.OptionalInt;
 public final class ItemSlotTintRenderer {
     private static final Identifier TEXTURE = Identifier.of("rapidsutils", "textures/gui/item_slot_tint.png");
     private static final Identifier CENTER_TEXTURE = Identifier.of("rapidsutils", "textures/gui/item_slot_tint_center.png");
-    private static final Map<NbtComponent, SlotTintColors.Resolution> TAG_CACHE = cache();
+    private static final Map<NbtComponent, Details> TAG_CACHE = cache();
     private static final Map<Text, OptionalInt> NAME_CACHE = cache();
     private static SlotTintColors colors = SlotTintColors.empty();
+
+    private static final InventoryGains GAINS = new InventoryGains();
+    private static PlayerInventory owner;
+    private static NbtComponent[] previous = new NbtComponent[0];
+    private static String[] keys = new String[0];
+
+    public record Details(SlotTintColors.Resolution tags, String key, String set, String quality) {}
+    private static final Details EMPTY = new Details(SlotTintColors.empty().resolve(null), "", "", "");
+
+    public static Details details(ItemStack stack) {
+        NbtComponent custom = stack.get(DataComponentTypes.CUSTOM_DATA);
+        if (custom == null || stack.isEmpty()) return EMPTY;
+        return TAG_CACHE.computeIfAbsent(custom, component -> {
+            var pdc = component.copyNbt().getCompoundOrEmpty("PublicBukkitValues");
+            var tags = colors.resolve(pdc.getString("dpitemmanager:tags", ""));
+            String id = pdc.getString("dpitemmanager:item_id", "");
+            String uid = pdc.getString("dpitemmanager:uid", "");
+            String set = tags.set().isBlank() ? pdc.getString("dpitemmanager:set_id", "").strip() : tags.set();
+            String quality = tags.quality().isBlank() ? pdc.getString("dpitemmanager:quality", "") : tags.quality();
+            return new Details(tags, id.isBlank() ? "" : id + "/" + uid, set, quality);
+        });
+    }
+
+    public static void tick(MinecraftClient client) {
+        if (client.player == null || !RapidsConfig.get().itemSlotTint || RapidsConfig.get().itemSlotTintOpacity <= 0) {
+            if (owner != null) clear();
+            return;
+        }
+        var inventory = client.player.getInventory();
+        int size = inventory.size() + 1;
+        if (owner != inventory || previous.length != size) {
+            GAINS.begin(0);
+            owner = inventory;
+            previous = new NbtComponent[size];
+            keys = new String[size];
+            java.util.Arrays.fill(keys, "");
+        }
+        GAINS.begin(size);
+        for (int i = 0; i < size; i++) {
+            ItemStack stack = i == size - 1 ? client.player.currentScreenHandler.getCursorStack() : inventory.getStack(i);
+            NbtComponent component = stack.isEmpty() ? null : stack.get(DataComponentTypes.CUSTOM_DATA);
+            if (component != previous[i]) {
+                previous[i] = component;
+                keys[i] = details(stack).key();
+            }
+            GAINS.sample(i, keys[i], stack.getCount());
+        }
+        GAINS.finish();
+    }
 
     private ItemSlotTintRenderer() { }
 
@@ -59,10 +111,11 @@ public final class ItemSlotTintRenderer {
         if (!config.itemSlotTint || config.itemSlotTintOpacity <= 0) {
             return;
         }
+        float glow = 0.08F + 0.08F * (float) Math.sin(System.nanoTime() / 400_000_000.0);
         boolean drawn = false;
         for (Slot slot : slots) {
             if (slot.isEnabled() && slot.hasStack()) {
-                drawn |= draw(context, slot, config);
+                drawn |= draw(context, slot, config, glow);
             }
         }
         if (drawn) {
@@ -71,12 +124,15 @@ public final class ItemSlotTintRenderer {
         }
     }
 
-    private static boolean draw(DrawContext context, Slot slot, RapidsConfig config) {
-        OptionalInt color = color(slot.getStack());
+    private static boolean draw(DrawContext context, Slot slot, RapidsConfig config, float glow) {
+        var tags = details(slot.getStack()).tags();
+        OptionalInt color = color(slot.getStack(), tags);
         if (color.isEmpty()) {
             return false;
         }
-        int argb = (Math.round(config.itemSlotTintOpacity * 255) << 24) | color.getAsInt();
+        float opacity = config.itemSlotTintOpacity;
+        if (tags.pulse()) opacity += glow * (1 - opacity);
+        int argb = (Math.round(opacity * 255) << 24) | color.getAsInt();
         // Center a 16-pixel circle on the 16-pixel item. The base controls edge opacity;
         // the radial overlay increases opacity to 100% at the center using source-over blending.
         context.drawTexture(RenderPipelines.GUI_TEXTURED, TEXTURE, slot.x, slot.y,
@@ -88,13 +144,11 @@ public final class ItemSlotTintRenderer {
         return true;
     }
 
-    private static OptionalInt color(ItemStack stack) {
-        NbtComponent custom = stack.get(DataComponentTypes.CUSTOM_DATA);
-        if (custom == null) {
-            return OptionalInt.empty();
-        }
-        SlotTintColors.Resolution resolution = TAG_CACHE.computeIfAbsent(custom, component -> colors.resolve(
-                component.copyNbt().getCompoundOrEmpty("PublicBukkitValues").getString("dpitemmanager:tags", "")));
+    public static OptionalInt color(ItemStack stack) {
+        return color(stack, details(stack).tags());
+    }
+
+    private static OptionalInt color(ItemStack stack, SlotTintColors.Resolution resolution) {
         if (!resolution.eligible()) {
             return OptionalInt.empty();
         }
@@ -102,6 +156,47 @@ public final class ItemSlotTintRenderer {
             return resolution.qualityColor();
         }
         return NAME_CACHE.computeIfAbsent(stack.getName(), ItemSlotTintRenderer::nameColor);
+    }
+
+    public static void drawBadges(DrawContext context, List<Slot> slots) {
+        var config = RapidsConfig.get();
+        if (!config.itemSlotTint || config.itemSlotTintOpacity <= 0) return;
+        double phase = System.nanoTime() / 400_000_000.0;
+        int pulse = 175 + (int) (60 * Math.sin(phase));
+        for (Slot slot : slots) {
+            if (!slot.isEnabled() || !slot.hasStack()) continue;
+            Details item = details(slot.getStack());
+            var tags = item.tags();
+            if (!tags.eligible()) continue;
+            int x = slot.x;
+            int y = slot.y;
+            float gain = slot.inventory == owner ? GAINS.strength(slot.getIndex(), item.key()) : 0;
+            if (tags.corners() || gain > 0) {
+                int rgb = tags.qualityColor().orElse(0xFFE095);
+                int alpha = tags.pulse() ? pulse : 170;
+                if (gain > 0) {
+                    rgb = 0xFFF2AA;
+                    alpha = Math.round(255 * gain);
+                }
+                int color = (alpha << 24) | rgb;
+                context.fill(x, y, x + 5, y + 1, color);
+                context.fill(x, y + 1, x + 1, y + 5, color);
+                context.fill(x + 11, y, x + 16, y + 1, color);
+                context.fill(x + 15, y + 1, x + 16, y + 5, color);
+                if (gain > 0) {
+                    context.fill(x, y + 6, x + 1, y + 10, color);
+                    context.fill(x + 15, y + 6, x + 16, y + 10, color);
+                }
+            }
+            if (tags.bound()) {
+                // Leave the stack count and durability strip unobstructed.
+                context.fill(x + 10, y, x + 16, y + 7, 0xEA181626);
+                context.fill(x + 12, y + 1, x + 15, y + 4, 0xFFFFDF92);
+                context.fill(x + 13, y + 2, x + 14, y + 4, 0xFF181626);
+                context.fill(x + 11, y + 3, x + 16, y + 6, 0xFFFFCC72);
+                context.fill(x + 13, y + 4, x + 14, y + 5, 0xFF754626);
+            }
+        }
     }
 
     private static OptionalInt nameColor(Text name) {
@@ -120,6 +215,10 @@ public final class ItemSlotTintRenderer {
     }
 
     public static void clear() {
+        owner = null;
+        previous = new NbtComponent[0];
+        keys = new String[0];
+        GAINS.begin(0);
         TAG_CACHE.clear();
         NAME_CACHE.clear();
     }
