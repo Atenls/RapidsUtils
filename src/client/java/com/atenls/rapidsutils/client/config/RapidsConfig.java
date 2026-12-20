@@ -32,6 +32,7 @@ public final class RapidsConfig {
 
     public boolean enabled = true;
     public boolean equipmentComparison = true;
+    public boolean skillCooldowns = true;
     public boolean itemSlotTint = true;
     // Outer-edge opacity; a radial overlay makes the center fully opaque. Zero disables the tint.
     public float itemSlotTintOpacity = 0.35F;

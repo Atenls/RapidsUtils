@@ -15,6 +15,18 @@ The server does not need Fabric or this mod. It only needs to send the documente
 
 When the server advertises the incoming Plugin Messaging channel `rapidsclientdata:version`, the client sends its mod version once per backend-server join. A Velocity-style switch produces another Game Join without disconnecting the client, so the version is reported again to the new backend. Registration may arrive before or after the world change and Game Join; either order results in one report, while ordinary dimension changes do not trigger another report. The message body is the raw UTF-8 version string, currently `20261221-0130`.
 
+## Equipment skill cooldowns
+
+With ZeroAttribute, a cyan sector on each DPIM item sweeps clockwise from twelve o'clock.
+It follows the item's UID across hotbar and local inventory slots. Toggle 技能冷却 in settings
+(`skillCooldowns`). Vanilla cooldowns and item tinting remain independent.
+
+The optional S2C channel `rapidsclientdata:skill_cooldowns` carries binary full snapshots.
+Each starts with version 1 and a count (both unsigned bytes, at most 64 entries). Each entry
+contains the 16-byte UUID, total ticks and remaining ticks (two positive big-endian int32
+values). A zero count clears all overlays. Invalid packets are ignored. The HUD estimates
+elapsed time at 20 TPS and accepts corrections from ZA. World changes and disconnect clear state.
+
 ## Wire protocol
 
 The complete plugin message body is one UTF-8 JSON document:

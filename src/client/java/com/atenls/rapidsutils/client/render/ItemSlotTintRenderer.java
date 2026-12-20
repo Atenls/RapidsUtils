@@ -43,8 +43,8 @@ public final class ItemSlotTintRenderer {
     private static NbtComponent[] previous = new NbtComponent[0];
     private static String[] keys = new String[0];
 
-    public record Details(SlotTintColors.Resolution tags, String key, String set, String quality) {}
-    private static final Details EMPTY = new Details(SlotTintColors.empty().resolve(null), "", "", "");
+    public record Details(SlotTintColors.Resolution tags, String key, String set, String quality, String uid) {}
+    private static final Details EMPTY = new Details(SlotTintColors.empty().resolve(null), "", "", "", "");
 
     public static Details details(ItemStack stack) {
         NbtComponent custom = stack.get(DataComponentTypes.CUSTOM_DATA);
@@ -56,7 +56,7 @@ public final class ItemSlotTintRenderer {
             String uid = pdc.getString("dpitemmanager:uid", "");
             String set = tags.set().isBlank() ? pdc.getString("dpitemmanager:set_id", "").strip() : tags.set();
             String quality = tags.quality().isBlank() ? pdc.getString("dpitemmanager:quality", "") : tags.quality();
-            return new Details(tags, id.isBlank() ? "" : id + "/" + uid, set, quality);
+            return new Details(tags, id.isBlank() ? "" : id + "/" + uid, set, quality, uid);
         });
     }
 

@@ -1,6 +1,7 @@
 package com.atenls.rapidsutils.client.network;
 
 import com.atenls.rapidsutils.client.RapidsUtilsClient;
+import com.atenls.rapidsutils.client.render.SkillCooldownRenderer;
 import com.atenls.rapidsutils.protocol.DataEnvelopeParser;
 import com.atenls.rapidsutils.protocol.PlayerVitalsParser;
 import com.atenls.rapidsutils.state.PlayerVitalsState;
@@ -18,6 +19,9 @@ public final class RapidsDataReceiver {
     }
 
     public static void register(TopicSnapshotStore store, PlayerVitalsState playerVitals) {
+        PayloadTypeRegistry.playS2C().register(SkillCooldownPayload.ID, SkillCooldownPayload.CODEC);
+        ClientPlayNetworking.registerGlobalReceiver(SkillCooldownPayload.ID, (payload, context) ->
+                SkillCooldownRenderer.STATE.apply(payload.bytes(), System.nanoTime()));
         VersionReportState versionReport = new VersionReportState();
         PayloadTypeRegistry.playC2S().register(RapidsVersionPayload.ID, RapidsVersionPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(RapidsDataPayload.ID, RapidsDataPayload.CODEC);
@@ -52,11 +56,13 @@ public final class RapidsDataReceiver {
         ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE.register((client, world) -> {
             store.clear();
             playerVitals.clear();
+            SkillCooldownRenderer.STATE.clear();
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             versionReport.onDisconnect();
             store.clear();
             playerVitals.clear();
+            SkillCooldownRenderer.STATE.clear();
         });
     }
 

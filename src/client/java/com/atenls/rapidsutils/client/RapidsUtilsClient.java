@@ -70,6 +70,8 @@ public final class RapidsUtilsClient implements ClientModInitializer {
         });
         RapidsDataReceiver.register(store, playerVitals);
         registerKeyBindings(config);
+        HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Identifier.of(MOD_ID,"skill_cooldowns"),
+                com.atenls.rapidsutils.client.render.SkillCooldownRenderer::hotbar);
         HudElementRegistry.replaceElement(
                 VanillaHudElements.ARMOR_BAR,
                 vanilla -> (context, tickCounter) -> {

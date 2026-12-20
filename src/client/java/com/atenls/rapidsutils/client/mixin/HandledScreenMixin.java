@@ -47,6 +47,8 @@ public abstract class HandledScreenMixin implements TooltipScrollHandler {
 
     @Inject(method = "drawSlots", at = @At("TAIL"))
     private void rapidsutils$badges(DrawContext context, int mouseX, int mouseY, CallbackInfo ci) {
+        com.atenls.rapidsutils.client.render.SkillCooldownRenderer.inventory(context,
+                ((HandledScreen<?>) (Object) this).getScreenHandler().slots);
         ItemSlotTintRenderer.drawBadges(context, ((HandledScreen<?>) (Object) this).getScreenHandler().slots);
     }
 

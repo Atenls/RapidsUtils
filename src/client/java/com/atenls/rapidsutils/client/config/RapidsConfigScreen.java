@@ -18,6 +18,7 @@ public final class RapidsConfigScreen extends Screen {
     private final RapidsConfig config;
     private boolean enabled;
     private boolean equipmentComparison;
+    private boolean skillCooldowns;
     private boolean itemSlotTint;
     private float itemSlotTintOpacity;
     private float backgroundOpacity;
@@ -32,6 +33,7 @@ public final class RapidsConfigScreen extends Screen {
         this.config = RapidsConfig.get();
         this.enabled = config.enabled;
         this.equipmentComparison = config.equipmentComparison;
+        this.skillCooldowns = config.skillCooldowns;
         this.itemSlotTint = config.itemSlotTint;
         this.itemSlotTintOpacity = config.itemSlotTintOpacity;
         this.backgroundOpacity = config.backgroundOpacity;
@@ -111,7 +113,13 @@ public final class RapidsConfigScreen extends Screen {
                     vitalsBarStyle = vitalsBarStyle.next();
                     button.setMessage(vitalsBarStyleMessage());
                 })
-                .dimensions(controlX, y + 96, CONTROL_WIDTH, CONTROL_HEIGHT)
+                .dimensions(controlX, y + 96, 136, CONTROL_HEIGHT)
+                .build());
+        addDrawableChild(ButtonWidget.builder(cooldownMessage(), button -> {
+                    skillCooldowns = !skillCooldowns;
+                    button.setMessage(cooldownMessage());
+                })
+                .dimensions(controlX + 144, y + 96, 136, CONTROL_HEIGHT)
                 .build());
 
         List<String> topicNames = new ArrayList<>(config.topics.keySet());
@@ -179,6 +187,7 @@ public final class RapidsConfigScreen extends Screen {
     private void saveAndClose() {
         config.enabled = enabled;
         config.equipmentComparison = equipmentComparison;
+        config.skillCooldowns = skillCooldowns;
         config.itemSlotTint = itemSlotTint;
         config.itemSlotTintOpacity = itemSlotTintOpacity;
         config.backgroundOpacity = backgroundOpacity;
@@ -222,6 +231,10 @@ public final class RapidsConfigScreen extends Screen {
 
     private Text widthMessage() {
         return Text.literal("最大宽度：" + maxWidth + "px");
+    }
+
+    private Text cooldownMessage() {
+        return Text.literal("技能冷却：" + (skillCooldowns ? "开启" : "关闭"));
     }
 
     private Text vitalsBarStyleMessage() {
