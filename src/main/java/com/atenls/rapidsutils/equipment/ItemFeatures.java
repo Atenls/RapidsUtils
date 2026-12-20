@@ -78,13 +78,4 @@ public record ItemFeatures(int level, String grade, OptionalInt gradeColor, Opti
         if (enhancement >= 5) return 0x82DCFF;
         return 0xCEFACB;
     }
-
-    public boolean hasCounts() {
-        return upgrades > 0 || rerolls > 0 || conversions > 0;
-    }
-
-    public boolean hasProgress(boolean showCounts) {
-        return level >= 0 || !grade.isEmpty() || enhancement > 0 || hasDurability()
-                || (showCounts && hasCounts());
-    }
 }

@@ -5,6 +5,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import java.io.Reader;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -75,6 +77,17 @@ public final class SlotTintColors {
 
     public record Resolution(boolean eligible, OptionalInt qualityColor, String quality, boolean bound,
                              String set, boolean weapon, ItemFeatures features) {
+        /** Compare restrictions separately from per-item progression and durability. */
+        public List<String> restrictionsComparedTo(Resolution other) {
+            var added = new ArrayList<String>();
+            if (bound && !other.bound) added.add("bound");
+            if (!bound && features.marketBlocked() && !other.features.marketBlocked()) added.add("market");
+            for (String key : features.restrictions()) {
+                if (!other.features.restrictions().contains(key)) added.add(key);
+            }
+            return added;
+        }
+
         public boolean corners() {
             return quality.equals("卓越") || pulse();
         }

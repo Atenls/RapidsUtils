@@ -51,12 +51,13 @@ public abstract class HandledScreenMixin implements TooltipScrollHandler {
     }
 
     @Inject(method = "getTooltipFromItem", at = @At("RETURN"), cancellable = true)
-    private void rapidsutils$features(ItemStack stack, CallbackInfoReturnable<List<Text>> cir) {
-        var extra = rapidsutils$scroll.standalone(focusedSlot, stack);
-        if (extra.isEmpty() || cir.getReturnValue().isEmpty()) return;
+    private void rapidsutils$styleTitle(ItemStack stack, CallbackInfoReturnable<List<Text>> cir) {
+        if (cir.getReturnValue().isEmpty() || ItemSlotTintRenderer.details(stack).key().isEmpty()) return;
+        Text title = cir.getReturnValue().getFirst();
+        Text cleaned = EquipmentComparisonTooltip.cleanTitle(title);
+        if (cleaned == title) return;
         var lines = new ArrayList<>(cir.getReturnValue());
-        lines.add(Text.empty());
-        lines.addAll(extra);
+        lines.set(0, cleaned);
         cir.setReturnValue(lines);
     }
 

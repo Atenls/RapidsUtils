@@ -50,19 +50,32 @@ class ItemFeaturesTest {
                  "grade-name":"%grade%","reroll-count":2.5,"bind":true}
                 """);
         assertTrue(item.bound());
-        assertFalse(item.features().hasProgress(true));
+        var features = item.features();
+        assertEquals(0, features.maximum());
+        assertFalse(features.hasDurability());
+        assertFalse(ItemFeatures.EMPTY.hasDurability());
+        assertEquals(-1, features.level());
+        assertEquals("", features.grade());
+        assertEquals(0, features.enhancement());
+        assertEquals(0, features.rerolls());
+        assertEquals(0, features.upgrades());
+        assertEquals(0, features.conversions());
         assertEquals(1F, colors.resolve("{\"durability\":12,\"max-durability\":10}").features().fraction());
         assertTrue(colors.resolve("{\"durability\":0,\"max-durability\":10}").features().hasDurability());
     }
 
     @Test
-    void countsAloneDoNotCreateAnEmptyComparisonPanelByDefault() {
-        var counts = colors.resolve("""
-                {"level-up-count":3,"reroll-count":1,"element-convert-count":2}
-                """).features();
-        assertFalse(counts.hasProgress(false));
-        assertTrue(counts.hasProgress(true));
-        assertTrue(colors.resolve("{\"enhance-level\":12}").features().hasProgress(false));
+    void comparesOnlyAddedAndRemovedRestrictionsIgnoringItemProgress() {
+        var old = colors.resolve("""
+                {"bind":true,"no-levelup":true,"no-enhance":true,"enhance-level":14,"durability":90}
+                """);
+        var next = colors.resolve("""
+                {"bind":true,"no-levelup":true,"no-reforge":true,"enhance-level":3,"grade-name":"Fine"}
+                """);
+        assertEquals(List.of("no-reforge"), next.restrictionsComparedTo(old));
+        assertEquals(List.of("no-enhance"), old.restrictionsComparedTo(next));
+        assertTrue(old.restrictionsComparedTo(old).isEmpty());
+        assertEquals(List.of("bound", "no-enhance", "no-levelup"), old.restrictionsComparedTo(colors.resolve("{}")));
     }
 
     @Test
