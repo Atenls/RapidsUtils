@@ -11,6 +11,10 @@ public final class ComparisonScroll {
         position = Math.min(position, maximum);
     }
 
+    public boolean active() {
+        return maximum > 0;
+    }
+
     public boolean scroll(double vertical) {
         if (maximum == 0 || vertical == 0 || !Double.isFinite(vertical)) {
             return false;

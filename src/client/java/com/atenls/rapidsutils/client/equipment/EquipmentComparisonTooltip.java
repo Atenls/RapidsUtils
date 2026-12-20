@@ -52,7 +52,7 @@ public final class EquipmentComparisonTooltip {
         if (candidate == equipped) {
             return;
         }
-        List<TooltipComponent> side = scroll.panel(candidate, equipped, slot);
+        List<TooltipComponent> side = scroll.panel(candidate, equipped, slot, context.getScaledWindowWidth());
         if (side.isEmpty()) return;
         // Keep the exact drawer installed by vanilla and other mods, including its components and positioner.
         ((DrawContextAccessor) context).rapidsutils$setTooltipDrawer(() -> {
@@ -65,7 +65,7 @@ public final class EquipmentComparisonTooltip {
         });
     }
 
-    private static List<TooltipComponent> buildPanel(ItemStack candidate, ItemStack equipped, EquipmentSlot slot) {
+    private static List<TooltipComponent> buildPanel(ItemStack candidate, ItemStack equipped, EquipmentSlot slot, int width) {
         Optional<EquipmentSnapshot> next = DpimEquipmentReader.read(candidate);
         Optional<EquipmentSnapshot> old = DpimEquipmentReader.read(equipped);
         // A malformed managed baseline must never silently become a zero-attribute item.
@@ -106,7 +106,7 @@ public final class EquipmentComparisonTooltip {
             comparison.add(line);
         }
         comparison.add(Text.empty());
-        return components(comparison);
+        return components(comparison, width);
     }
 
     public static boolean renderPending(DrawContext context, TextRenderer font, List<TooltipComponent> main,
@@ -127,22 +127,36 @@ public final class EquipmentComparisonTooltip {
         var layout = ComparisonLayout.place(context.getScaledWindowWidth(), context.getScaledWindowHeight(),
                 anchor.x(), anchor.y(), mainWidth, mainHeight, sideWidth, sideHeight);
         ScrollState scroll = pending.scroll();
-        scroll.travel.configure(mainHeight, sideHeight, layout.viewportHeight());
+        scroll.primary.configure(mainHeight, mainHeight, layout.primaryView());
+        scroll.secondary.configure(sideHeight, sideHeight, layout.comparisonView());
         scroll.rendered = true;
-        context.getMatrices().pushMatrix();
+        var matrices = context.getMatrices();
+        matrices.pushMatrix();
         try {
-            context.getMatrices().translate(layout.x(), layout.y());
-            // Native backgrounds extend 12 pixels past the text bounds. Draw both before any
-            // foreground so a neighboring background cannot darken already rendered glyphs.
-            TooltipBackgroundRenderer.render(context, layout.primaryX(), 0, mainWidth,
-                    Math.min(mainHeight, layout.viewportHeight()), style);
-            TooltipBackgroundRenderer.render(context, layout.comparisonX(), 0, sideWidth,
-                    Math.min(sideHeight, layout.viewportHeight()), null);
+            matrices.translate(layout.x(), layout.y());
+            matrices.pushMatrix();
+            try {
+                matrices.translate(layout.primaryX(), 0);
+                matrices.scale(layout.scale(), layout.scale());
+                TooltipBackgroundRenderer.render(context, 0, 0, mainWidth, layout.primaryView(), style);
+            } finally {
+                matrices.popMatrix();
+            }
+            TooltipBackgroundRenderer.render(context, layout.comparisonX(), layout.comparisonY(),
+                    sideWidth, layout.comparisonView(), null);
             context.createNewRootLayer();
-            drawPanel(context, font, main, layout.primaryX(), mainWidth, mainHeight, layout.viewportHeight(), scroll.travel);
-            drawPanel(context, font, side, layout.comparisonX(), sideWidth, sideHeight, layout.viewportHeight(), scroll.travel);
+            matrices.pushMatrix();
+            try {
+                matrices.translate(layout.primaryX(), 0);
+                matrices.scale(layout.scale(), layout.scale());
+                drawPanel(context, font, main, 0, mainWidth, mainHeight, layout.primaryView(), scroll.primary);
+            } finally {
+                matrices.popMatrix();
+            }
+            matrices.translate(layout.comparisonX(), layout.comparisonY());
+            drawPanel(context, font, side, 0, sideWidth, sideHeight, layout.comparisonView(), scroll.secondary);
         } finally {
-            context.getMatrices().popMatrix();
+            matrices.popMatrix();
         }
         return true;
     }
@@ -213,7 +227,8 @@ public final class EquipmentComparisonTooltip {
 
     /** Owned by one inventory screen, so offsets cannot leak between screens or players. */
     public static final class ScrollState {
-        private final ComparisonScroll travel = new ComparisonScroll();
+        private final ComparisonScroll primary = new ComparisonScroll();
+        private final ComparisonScroll secondary = new ComparisonScroll();
         private Slot hovered;
         private ItemStack candidate = ItemStack.EMPTY;
         private ItemStack equipped = ItemStack.EMPTY;
@@ -241,11 +256,15 @@ public final class EquipmentComparisonTooltip {
             return target;
         }
 
-        private List<TooltipComponent> panel(ItemStack next, ItemStack old, EquipmentSlot slot) {
-            if (cached == null || !ItemStack.areEqual(equipped, old)) {
-                travel.reset();
+        private int screenWidth;
+
+        private List<TooltipComponent> panel(ItemStack next, ItemStack old, EquipmentSlot slot, int width) {
+            if (cached == null || screenWidth != width || !ItemStack.areEqual(equipped, old)) {
+                primary.reset();
+                secondary.reset();
                 equipped = old.copy();
-                cached = buildPanel(next, old, slot);
+                screenWidth = width;
+                cached = buildPanel(next, old, slot, ComparisonLayout.availableWidth(width));
             }
             return cached;
         }
@@ -258,11 +277,22 @@ public final class EquipmentComparisonTooltip {
                     || InputUtil.isKeyPressed(client.getWindow(), InputUtil.GLFW_KEY_RIGHT_ALT))) {
                 return false;
             }
-            return travel.scroll(vertical);
+            if (vertical == 0 || !Double.isFinite(vertical) || !(primary.active() || secondary.active())) {
+                return false;
+            }
+            var window = client.getWindow();
+            boolean mainOnly = InputUtil.isKeyPressed(window, InputUtil.GLFW_KEY_LEFT_SHIFT)
+                    || InputUtil.isKeyPressed(window, InputUtil.GLFW_KEY_RIGHT_SHIFT);
+            boolean sideOnly = InputUtil.isKeyPressed(window, InputUtil.GLFW_KEY_LEFT_CONTROL)
+                    || InputUtil.isKeyPressed(window, InputUtil.GLFW_KEY_RIGHT_CONTROL);
+            if (!sideOnly) primary.scroll(vertical);
+            if (!mainOnly) secondary.scroll(vertical);
+            return true;
         }
 
         public void clear() {
-            travel.reset();
+            primary.reset();
+            secondary.reset();
             hovered = null;
             cached = null;
             target = null;
@@ -328,8 +358,17 @@ public final class EquipmentComparisonTooltip {
         return value.replaceAll("(?i)[&§][0-9a-fk-or]|&?#?[<]#[0-9a-f]{6}[>]|&#[0-9a-f]{6}", "");
     }
 
-    private static List<TooltipComponent> components(List<Text> lines) {
-        return new ArrayList<>(lines.stream().map(Text::asOrderedText).map(TooltipComponent::of).toList());
+    private static List<TooltipComponent> components(List<Text> lines, int width) {
+        TextRenderer font = MinecraftClient.getInstance().textRenderer;
+        var result = new ArrayList<TooltipComponent>();
+        for (Text line : lines) {
+            if (font.getWidth(line) <= width) {
+                result.add(TooltipComponent.of(line.asOrderedText()));
+            } else {
+                for (var part : font.wrapLines(line, width)) result.add(TooltipComponent.of(part));
+            }
+        }
+        return result;
     }
 
     private static int width(List<TooltipComponent> lines, TextRenderer font) {
