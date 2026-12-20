@@ -9,5 +9,13 @@
   "tooltip.rapidsutils.compare.slot.feet": "与脚部装备比对",
   "tooltip.rapidsutils.compare.equipped": "当前装备: %s",
   "tooltip.rapidsutils.compare.empty": "当前部位未装备",
-  "tooltip.rapidsutils.compare.no_attributes": "当前装备未记录 DPIM 属性，按 0 比对"
+  "tooltip.rapidsutils.compare.no_attributes": "当前装备未记录 DPIM 属性，按 0 比对",
+  "tooltip.rapidsutils.compare.gain": "提升  %s",
+  "tooltip.rapidsutils.compare.loss": "下降  %s",
+  "tooltip.rapidsutils.compare.mixed": "区间变化  %s",
+  "tooltip.rapidsutils.compare.same": "未变化  %s",
+  "tooltip.rapidsutils.compare.hidden": "已隐藏 %s 项未变化属性",
+  "tooltip.rapidsutils.compare.set": "套装  %s  %s 件",
+  "tooltip.rapidsutils.compare.quality": "品质  ",
+  "tooltip.rapidsutils.compare.keys": "V 仅看变化   G 隐藏对比"
 }

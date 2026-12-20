@@ -36,6 +36,10 @@ class EquipmentComparisonTest {
                 """, "[]");
         var next = EquipmentSnapshot.parse("[{\"key\":\"ATTACK\",\"min\":12,\"max\":18}]", "[]");
         var rows = EquipmentComparison.compare(next, old);
+        assertEquals(EquipmentComparison.Change.MIXED, rows.getFirst().change(false));
+        assertEquals(EquipmentComparison.Change.LOSS, rows.get(1).change(false));
+        assertEquals(EquipmentComparison.Change.GAIN, rows.get(1).change(true));
+        assertEquals(EquipmentComparison.Change.SAME, EquipmentComparison.compare(old, old).getFirst().change(true));
         assertEquals(0, rows.getFirst().direction(false));
         assertEquals(new BigDecimal("-5"), rows.get(1).minDelta());
         assertEquals(-1, rows.get(1).direction(false));

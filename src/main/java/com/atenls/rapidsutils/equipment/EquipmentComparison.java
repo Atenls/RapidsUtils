@@ -29,8 +29,25 @@ public final class EquipmentComparison {
         return rounded.toPlainString();
     }
 
+    public enum Change {
+        GAIN(0x73E5AD), LOSS(0xFF8A88), MIXED(0xF5C978), SAME(0x9DAAC1);
+
+        public final int color;
+
+        Change(int color) {
+            this.color = color;
+        }
+    }
+
     public record Row(EquipmentSnapshot.Key key, String displayName, EquipmentSnapshot.Value before,
                       EquipmentSnapshot.Value after, BigDecimal minDelta, BigDecimal maxDelta) {
+        public Change change(boolean lowerIsBetter) {
+            int direction = direction(lowerIsBetter);
+            if (direction > 0) return Change.GAIN;
+            if (direction < 0) return Change.LOSS;
+            return minDelta.signum() == 0 && maxDelta.signum() == 0 ? Change.SAME : Change.MIXED;
+        }
+
         /** A mixed range cannot be called an unqualified improvement or loss. */
         public int direction(boolean lowerIsBetter) {
             int min = minDelta.signum();
