@@ -50,9 +50,19 @@ class ItemFeaturesTest {
                  "grade-name":"%grade%","reroll-count":2.5,"bind":true}
                 """);
         assertTrue(item.bound());
-        assertFalse(item.features().hasProgress());
+        assertFalse(item.features().hasProgress(true));
         assertEquals(1F, colors.resolve("{\"durability\":12,\"max-durability\":10}").features().fraction());
         assertTrue(colors.resolve("{\"durability\":0,\"max-durability\":10}").features().hasDurability());
+    }
+
+    @Test
+    void countsAloneDoNotCreateAnEmptyComparisonPanelByDefault() {
+        var counts = colors.resolve("""
+                {"level-up-count":3,"reroll-count":1,"element-convert-count":2}
+                """).features();
+        assertFalse(counts.hasProgress(false));
+        assertTrue(counts.hasProgress(true));
+        assertTrue(colors.resolve("{\"enhance-level\":12}").features().hasProgress(false));
     }
 
     @Test

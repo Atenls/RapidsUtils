@@ -17,19 +17,21 @@ final class ItemFeatureTooltip {
 
     private ItemFeatureTooltip() {}
 
-    static List<Text> lines(Resolution candidate, Resolution equipped, boolean changesOnly) {
+    static List<Text> lines(Resolution candidate, Resolution equipped, boolean changesOnly, boolean showCounts) {
         var lines = new ArrayList<Text>();
         ItemFeatures next = candidate.features();
         ItemFeatures old = equipped == null ? null : equipped.features();
-        if (next.hasProgress() || old != null && old.hasProgress()) {
+        if (next.hasProgress(showCounts) || old != null && old.hasProgress(showCounts)) {
             add(lines, "level", old == null ? null : level(old), level(next), VALUE, changesOnly);
             add(lines, "grade", old == null ? null : old.grade(), next.grade(),
                     next.gradeColor().orElse(VALUE), changesOnly);
             counter(lines, "enhance", old == null ? null : old.enhancement(), next.enhancement(),
                     next.enhancementColor(), changesOnly);
-            counter(lines, "upgrades", old == null ? null : old.upgrades(), next.upgrades(), VALUE, changesOnly);
-            counter(lines, "rerolls", old == null ? null : old.rerolls(), next.rerolls(), VALUE, changesOnly);
-            counter(lines, "conversions", old == null ? null : old.conversions(), next.conversions(), VALUE, changesOnly);
+            if (showCounts) {
+                counter(lines, "upgrades", old == null ? null : old.upgrades(), next.upgrades(), VALUE, changesOnly);
+                counter(lines, "rerolls", old == null ? null : old.rerolls(), next.rerolls(), VALUE, changesOnly);
+                counter(lines, "conversions", old == null ? null : old.conversions(), next.conversions(), VALUE, changesOnly);
+            }
             add(lines, "durability", old == null ? null : durability(old), durability(next),
                     next.durabilityColor(), changesOnly);
         }

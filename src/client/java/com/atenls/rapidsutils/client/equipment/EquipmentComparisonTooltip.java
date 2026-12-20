@@ -78,7 +78,8 @@ public final class EquipmentComparisonTooltip {
         });
     }
 
-    private static List<TooltipComponent> buildPanel(ItemStack candidate, ItemStack equipped, EquipmentSlot slot, int width, boolean changesOnly) {
+    private static List<TooltipComponent> buildPanel(ItemStack candidate, ItemStack equipped, EquipmentSlot slot,
+                                                     int width, boolean changesOnly, boolean showCounts) {
         Optional<EquipmentSnapshot> next = DpimEquipmentReader.read(candidate);
         Optional<EquipmentSnapshot> old = DpimEquipmentReader.read(equipped);
         // A malformed managed baseline must never silently become a zero-attribute item.
@@ -89,9 +90,9 @@ public final class EquipmentComparisonTooltip {
         var before = ItemSlotTintRenderer.details(equipped);
         var after = ItemSlotTintRenderer.details(candidate);
         boolean setChanged = !before.set().equalsIgnoreCase(after.set());
-        var featureLines = ItemFeatureTooltip.lines(after.tags(), old.isPresent() ? before.tags() : null, changesOnly);
+        var featureLines = ItemFeatureTooltip.lines(after.tags(), old.isPresent() ? before.tags() : null, changesOnly, showCounts);
         if (rows.isEmpty() && !setChanged && featureLines.isEmpty()
-                && !after.tags().features().hasProgress() && !before.tags().features().hasProgress()) return List.of();
+                && !after.tags().features().hasProgress(showCounts) && !before.tags().features().hasProgress(showCounts)) return List.of();
 
         List<Text> comparison = new ArrayList<>();
         comparison.add(Text.translatable("tooltip.rapidsutils.compare.slot." + slot.getName())
@@ -150,8 +151,11 @@ public final class EquipmentComparisonTooltip {
         }
         comparison.add(Text.empty());
         var result = components(comparison, width);
-        Text hints = Text.translatable("tooltip.rapidsutils.compare.keys",
+        var hints = Text.translatable("tooltip.rapidsutils.compare.keys",
                 Keycaps.key('V', changesOnly), Keycaps.key('G', false)).withColor(0xABBBD4);
+        if (after.tags().features().hasCounts() || before.tags().features().hasCounts()) {
+            hints.append("   ").append(Text.translatable("tooltip.rapidsutils.compare.counts", Keycaps.key('B', showCounts)));
+        }
         for (var line : MinecraftClient.getInstance().textRenderer.wrapLines(hints, width)) {
             result.add(new KeyHint(line));
         }
@@ -315,6 +319,7 @@ public final class EquipmentComparisonTooltip {
         private int revision;
         private int screenWidth;
         private boolean filtered;
+        private boolean showCounts;
         private int accent;
         private int sideWidth;
         private int sideHeight;
@@ -322,6 +327,12 @@ public final class EquipmentComparisonTooltip {
 
         public void beginFrame(Slot slot) {
             rendered = false;
+            boolean held = slot != null && InputUtil.isKeyPressed(MinecraftClient.getInstance().getWindow(), InputUtil.GLFW_KEY_B);
+            if (held != showCounts) {
+                showCounts = held;
+                standalone = null;
+                cached = null;
+            }
             if (hovered != slot) {
                 clear();
                 hovered = slot;
@@ -350,7 +361,7 @@ public final class EquipmentComparisonTooltip {
             if (equipmentSlot != null && player.getEquippedStack(equipmentSlot) != stack) return List.of();
             if (standalone == null) {
                 var details = ItemSlotTintRenderer.details(stack);
-                standalone = details.key().isEmpty() ? List.of() : ItemFeatureTooltip.lines(details.tags(), null, false);
+                standalone = details.key().isEmpty() ? List.of() : ItemFeatureTooltip.lines(details.tags(), null, false, showCounts);
             }
             return standalone;
         }
@@ -364,7 +375,7 @@ public final class EquipmentComparisonTooltip {
                 filtered = changesOnly;
                 accent = ItemSlotTintRenderer.details(next).tags().features().highlight()
                         .orElse(ItemSlotTintRenderer.color(next).orElse(0x86CFC5));
-                cached = buildPanel(next, old, slot, ComparisonLayout.availableWidth(width), changesOnly);
+                cached = buildPanel(next, old, slot, ComparisonLayout.availableWidth(width), changesOnly, showCounts);
                 TextRenderer font = MinecraftClient.getInstance().textRenderer;
                 sideWidth = width(cached, font);
                 sideHeight = height(cached, font);
