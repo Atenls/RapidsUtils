@@ -1,6 +1,6 @@
 package com.atenls.rapidsutils.client.render;
 
-import com.atenls.rapidsutils.util.RoundingUtil;
+import com.atenls.rapidsutils.util.VitalsLabel;
 import com.atenls.rapidsutils.util.VitalsFontMetrics;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.RenderPipelines;
@@ -8,8 +8,6 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.util.Identifier;
 
 import java.math.BigDecimal;
-import java.math.MathContext;
-import java.math.RoundingMode;
 
 final class VitalsTextRenderer {
     private static final Identifier PIXELS = Identifier.of("rapidsutils", "textures/font/vitals_pixel.png");
@@ -30,40 +28,16 @@ final class VitalsTextRenderer {
         drawSprite(context, health ? 16 : 17, 0, x, y, CELL_SIZE);
     }
 
-    static void drawPixels(DrawContext context, BigDecimal value, int x, int y, int width, int height, boolean health) {
-        String text = RoundingUtil.longFormat(value);
-        // Protocol values can exceed the billion suffix by hundreds of digits.
-        int length = pixelWidth(text);
-        for (int precision = 3; length > width && precision > 0; precision--) {
-            BigDecimal rounded = value.round(new MathContext(precision, RoundingMode.HALF_UP));
-            int exponent = rounded.precision() - rounded.scale() - 1;
-            text = rounded.movePointLeft(exponent).stripTrailingZeros().toPlainString() + "E" + exponent;
-            length = pixelWidth(text);
-        }
-        int cursor = x + (width - length) / 2;
+    static void drawPixels(DrawContext context, VitalsLabel label, BigDecimal value, int x, int y, int width, int height, boolean health) {
+        String text = label.format(value, width);
+        int cursor = x + (width - label.pixelWidth()) / 2;
         int top = y + (height - CELL_SIZE) / 2;
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
-            int advance = pixelAdvance(c);
+            int advance = VitalsLabel.pixelAdvance(c);
             drawSprite(context, GLYPHS.indexOf(c), health ? 0 : CELL_SIZE, cursor, top, advance + 1);
             cursor += advance;
         }
-    }
-
-    private static int pixelWidth(String text) {
-        int width = 1; // Adjacent glyphs share an outline pixel.
-        for (int i = 0; i < text.length(); i++) {
-            width += pixelAdvance(text.charAt(i));
-        }
-        return width;
-    }
-
-    private static int pixelAdvance(char c) {
-        return switch (c) {
-            case '.' -> 3;
-            case 'K', 'B', 'E' -> 5;
-            default -> 6;
-        };
     }
 
     private static void drawSprite(DrawContext context, int slot, int row, int x, int y, int width) {

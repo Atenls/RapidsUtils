@@ -1,5 +1,7 @@
 package com.atenls.rapidsutils.client.render;
 
+import com.atenls.rapidsutils.client.RapidsUtilsClient;
+import com.atenls.rapidsutils.state.DashboardSnapshot;
 import com.atenls.rapidsutils.client.config.RapidsConfig;
 import com.atenls.rapidsutils.display.HudLine;
 import com.atenls.rapidsutils.display.JsonDisplayFormatter;
@@ -18,6 +20,8 @@ import net.minecraft.text.Text;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Optional;
 
@@ -38,6 +42,54 @@ public final class RapidsHudRenderer {
     private final RapidsConfig config;
     private final JsonDisplayFormatter jsonFormatter = new JsonDisplayFormatter();
     private final TopicTemplateFormatter templateFormatter = new TopicTemplateFormatter();
+
+    private DashboardSnapshot dashboard;
+    private List<TopicSnapshot> ordered = List.of();
+    private final Map<String, CachedPanel> panels = new HashMap<>();
+    private int textRevision;
+
+    private record CachedPanel(DataEnvelope source, String template, int width, int height, RenderPanel panel) {}
+
+    // Configuration screens replace topic settings on save. Keep server coordinates and fades live.
+    private final Map<String, RapidsConfig.TopicSettings> settings = new HashMap<>();
+
+    private List<TopicSnapshot> orderedTopics() {
+        DashboardSnapshot next = store.snapshot();
+        if (textRevision != RapidsUtilsClient.textRevision()) {
+            panels.clear();
+            textRevision = RapidsUtilsClient.textRevision();
+        }
+        if (dashboard != next || settingsChanged()) {
+            panels.keySet().retainAll(next.topics().keySet());
+            settings.clear();
+            for (String topic : next.topics().keySet()) settings.put(topic, config.topic(topic));
+            ordered = next.orderedForHud(config::index);
+            dashboard = next;
+        }
+        return ordered;
+    }
+
+    private boolean settingsChanged() {
+        for (var entry : settings.entrySet()) {
+            if (config.topic(entry.getKey()) != entry.getValue()) return true;
+        }
+        return false;
+    }
+
+    private RenderPanel panelFor(TextRenderer font, DataEnvelope source, int width, int height) {
+        String topic = source.topic();
+        String template = RapidsConfig.hiddenTemplate(topic);
+        if (template == null && settings.get(topic) != null) template = settings.get(topic).template;
+        CachedPanel cached = panels.get(topic);
+        if (cached != null && cached.width == width && cached.height == height
+                && java.util.Objects.equals(cached.template, template)
+                && cached.source == source) {
+            return cached.panel;
+        }
+        RenderPanel panel = layoutPanel(font, linesFor(source, template), width, height);
+        panels.put(topic, new CachedPanel(source, template, width, height, panel));
+        return panel;
+    }
 
     public RapidsHudRenderer(TopicSnapshotStore store, RapidsConfig config) {
         this.store = store;
@@ -61,7 +113,7 @@ public final class RapidsHudRenderer {
         int panelMaxWidth = Math.min(config.maxWidth, availableWidth);
         int stackedY = config.margin;
         double currentTick = store.currentTick() + tickCounter.getTickProgress(false);
-        for (TopicSnapshot snapshot : store.snapshot().orderedForHud(config::index)) {
+        for (TopicSnapshot snapshot : orderedTopics()) {
             DataEnvelope envelope = snapshot.envelope();
             BigDecimal fallbackDurationTicks = BigDecimal.valueOf(config.displaySeconds(envelope.topic()))
                     .multiply(BigDecimal.valueOf(20L));
@@ -79,8 +131,7 @@ public final class RapidsHudRenderer {
                 continue;
             }
 
-            List<HudLine> logicalLines = linesFor(envelope);
-            RenderPanel panel = layoutPanel(textRenderer, logicalLines, panelMaxWidth, availableHeight);
+            RenderPanel panel = panelFor(textRenderer, envelope, panelMaxWidth, availableHeight);
             if (panel.rows().isEmpty()) {
                 continue;
             }
@@ -119,15 +170,9 @@ public final class RapidsHudRenderer {
         }
     }
 
-    private List<HudLine> linesFor(DataEnvelope envelope) {
-        String hiddenTemplate = RapidsConfig.hiddenTemplate(envelope.topic());
-        if (hiddenTemplate != null) {
-            return templateFormatter.format(hiddenTemplate, envelope.data());
-        }
-
-        RapidsConfig.TopicSettings settings = config.topic(envelope.topic());
-        if (settings != null && !settings.template.isBlank()) {
-            return templateFormatter.format(settings.template, envelope.data());
+    private List<HudLine> linesFor(DataEnvelope envelope, String template) {
+        if (template != null && !template.isBlank()) {
+            return templateFormatter.format(template, envelope.data());
         }
 
         ArrayList<HudLine> lines = new ArrayList<>();
@@ -198,6 +243,11 @@ public final class RapidsHudRenderer {
     private static void fillRounded(DrawContext context, int x, int y, int width, int height, int radius, int color) {
         int actualRadius = Math.min(radius, Math.min(width / 2, height / 2));
         for (int row = 0; row < height; row++) {
+            if (row == actualRadius && height > 2 * actualRadius) {
+                context.fill(x, y + row, x + width, y + height - actualRadius, color);
+                row = height - actualRadius - 1;
+                continue;
+            }
             int distanceFromEdge = Math.min(row, height - row - 1);
             int inset = 0;
             if (distanceFromEdge < actualRadius) {

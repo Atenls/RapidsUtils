@@ -4,7 +4,7 @@ import com.atenls.rapidsutils.client.RapidsUtilsClient;
 import com.atenls.rapidsutils.client.config.RapidsConfig;
 import com.atenls.rapidsutils.state.PlayerVitalsState.Bar;
 import com.atenls.rapidsutils.state.PlayerVitalsState;
-import com.atenls.rapidsutils.util.RoundingUtil;
+import com.atenls.rapidsutils.util.VitalsLabel;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudStatusBarHeightRegistry;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
@@ -35,6 +35,8 @@ public final class PlayerVitalsHudRenderer {
     private static final int[] LOW_HEALTH_SHAKE_X = {0, -1, 1, -1, 1, 0, 0, 0, 0};
     private static final int[] LOW_HEALTH_SHAKE_Y = {0, 0, 0, 1, 0, 0, 0, 0, 0};
 
+    private final VitalsLabel healthLabel = new VitalsLabel();
+    private final VitalsLabel manaLabel = new VitalsLabel();
     private final PlayerVitalsState state;
     private final RapidsConfig config;
 
@@ -102,7 +104,7 @@ public final class PlayerVitalsHudRenderer {
         );
     }
 
-    private static void drawBar(
+    private void drawBar(
             DrawContext context,
             int x,
             int y,
@@ -130,11 +132,12 @@ public final class PlayerVitalsHudRenderer {
             case E -> drawSilverBar(context, x, y, width, ratio, fillColor);
         }
 
+        VitalsLabel label = health ? healthLabel : manaLabel;
         drawFeedback(context, x, y, width, bar, now, health, style);
         if (style == RapidsConfig.VitalsBarStyle.F) {
-            VitalsTextRenderer.drawSmooth(context, RoundingUtil.longFormat(value), x, y, width, style.height(), TEXT_COLOR);
+            VitalsTextRenderer.drawSmooth(context, label.format(value, 0), x, y, width, style.height(), TEXT_COLOR);
         } else {
-            VitalsTextRenderer.drawPixels(context, value, x, y, width, style.height(), health);
+            VitalsTextRenderer.drawPixels(context, label, value, x, y, width, style.height(), health);
         }
     }
 

@@ -1,5 +1,6 @@
 package com.atenls.rapidsutils.client.equipment;
 
+import com.atenls.rapidsutils.client.RapidsUtilsClient;
 import com.atenls.rapidsutils.client.config.RapidsConfig;
 import com.atenls.rapidsutils.client.mixin.DrawContextAccessor;
 import com.atenls.rapidsutils.equipment.ComparisonLayout;
@@ -43,7 +44,7 @@ public final class EquipmentComparisonTooltip {
             return;
         }
         ItemStack candidate = hovered.getStack();
-        EquipmentSlot slot = slot(candidate);
+        EquipmentSlot slot = scroll.resolveSlot(candidate);
         if (slot == null) {
             return;
         }
@@ -51,15 +52,29 @@ public final class EquipmentComparisonTooltip {
         if (candidate == equipped) {
             return;
         }
+        List<TooltipComponent> side = scroll.panel(candidate, equipped, slot);
+        if (side.isEmpty()) return;
+        // Keep the exact drawer installed by vanilla and other mods, including its components and positioner.
+        ((DrawContextAccessor) context).rapidsutils$setTooltipDrawer(() -> {
+            PENDING.set(new Pending(context, side, scroll));
+            try {
+                original.run();
+            } finally {
+                PENDING.remove();
+            }
+        });
+    }
+
+    private static List<TooltipComponent> buildPanel(ItemStack candidate, ItemStack equipped, EquipmentSlot slot) {
         Optional<EquipmentSnapshot> next = DpimEquipmentReader.read(candidate);
         Optional<EquipmentSnapshot> old = DpimEquipmentReader.read(equipped);
         // A malformed managed baseline must never silently become a zero-attribute item.
         if (next.isEmpty() || (!equipped.isEmpty() && old.isEmpty() && isManaged(equipped))) {
-            return;
+            return List.of();
         }
         List<EquipmentComparison.Row> rows = EquipmentComparison.compare(next.get(), old.orElse(EquipmentSnapshot.empty()));
         if (rows.isEmpty()) {
-            return;
+            return List.of();
         }
         List<Text> comparison = new ArrayList<>();
         comparison.add(Text.translatable("tooltip.rapidsutils.compare.slot." + slot.getName()).formatted(Formatting.GRAY));
@@ -91,17 +106,7 @@ public final class EquipmentComparisonTooltip {
             comparison.add(line);
         }
         comparison.add(Text.empty());
-        List<TooltipComponent> side = components(comparison);
-        scroll.track(candidate, equipped);
-        // Keep the exact drawer installed by vanilla and other mods, including its components and positioner.
-        ((DrawContextAccessor) context).rapidsutils$setTooltipDrawer(() -> {
-            PENDING.set(new Pending(context, side, scroll));
-            try {
-                original.run();
-            } finally {
-                PENDING.remove();
-            }
-        });
+        return components(comparison);
     }
 
     public static boolean renderPending(DrawContext context, TextRenderer font, List<TooltipComponent> main,
@@ -222,12 +227,27 @@ public final class EquipmentComparisonTooltip {
             }
         }
 
-        private void track(ItemStack next, ItemStack old) {
-            if (!ItemStack.areEqual(candidate, next) || !ItemStack.areEqual(equipped, old)) {
-                travel.reset();
+        private EquipmentSlot target;
+        private List<TooltipComponent> cached;
+        private int revision;
+
+        private EquipmentSlot resolveSlot(ItemStack next) {
+            if (revision != RapidsUtilsClient.textRevision() || !ItemStack.areEqual(candidate, next)) {
+                revision = RapidsUtilsClient.textRevision();
                 candidate = next.copy();
-                equipped = old.copy();
+                target = slot(next);
+                cached = null;
             }
+            return target;
+        }
+
+        private List<TooltipComponent> panel(ItemStack next, ItemStack old, EquipmentSlot slot) {
+            if (cached == null || !ItemStack.areEqual(equipped, old)) {
+                travel.reset();
+                equipped = old.copy();
+                cached = buildPanel(next, old, slot);
+            }
+            return cached;
         }
 
         public boolean scroll(Slot slot, double vertical) {
@@ -244,6 +264,8 @@ public final class EquipmentComparisonTooltip {
         public void clear() {
             travel.reset();
             hovered = null;
+            cached = null;
+            target = null;
             candidate = ItemStack.EMPTY;
             equipped = ItemStack.EMPTY;
             rendered = false;

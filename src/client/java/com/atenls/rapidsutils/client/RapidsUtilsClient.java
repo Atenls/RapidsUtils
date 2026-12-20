@@ -17,6 +17,9 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudStatusBarHeightRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
+import net.minecraft.resource.ResourceType;
+import net.minecraft.resource.SynchronousResourceReloader;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.util.Identifier;
@@ -37,8 +40,16 @@ public final class RapidsUtilsClient implements ClientModInitializer {
             .getFriendlyString();
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
+    private static int textRevision;
+
+    public static int textRevision() {
+        return textRevision;
+    }
+
     @Override
     public void onInitializeClient() {
+        ResourceLoader.get(ResourceType.CLIENT_RESOURCES).registerReloader(
+                Identifier.of(MOD_ID, "text_cache"), (SynchronousResourceReloader) manager -> textRevision++);
         RapidsConfig config = RapidsConfig.load();
         EquipmentAttributeDisplays.load();
         ItemSlotTintRenderer.load();
