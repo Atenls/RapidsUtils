@@ -2,6 +2,7 @@ package com.atenls.rapidsutils.client.equipment;
 
 import com.atenls.rapidsutils.client.RapidsUtilsClient;
 import com.atenls.rapidsutils.client.render.ItemSlotTintRenderer;
+import com.atenls.rapidsutils.client.render.Keycaps;
 import com.atenls.rapidsutils.equipment.EquipmentComparison.Change;
 import com.atenls.rapidsutils.client.config.RapidsConfig;
 import com.atenls.rapidsutils.client.mixin.DrawContextAccessor;
@@ -24,6 +25,7 @@ import net.minecraft.item.Items;
 import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.screen.slot.Slot;
 import net.minecraft.text.Text;
+import net.minecraft.text.OrderedText;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 
@@ -141,8 +143,22 @@ public final class EquipmentComparisonTooltip {
             comparison.addAll(lines);
         }
         comparison.add(Text.empty());
-        comparison.add(Text.translatable("tooltip.rapidsutils.compare.keys").withColor(0x909FB8));
-        return components(comparison, width);
+        var result = components(comparison, width);
+        Text hints = Text.translatable("tooltip.rapidsutils.compare.keys",
+                Keycaps.key('V', changesOnly), Keycaps.key('G', false)).withColor(0xABBBD4);
+        for (var line : MinecraftClient.getInstance().textRenderer.wrapLines(hints, width)) {
+            result.add(new KeyHint(line));
+        }
+        return result;
+    }
+
+    private record KeyHint(OrderedText line) implements TooltipComponent {
+        public int getHeight(TextRenderer font) { return Keycaps.HEIGHT; }
+        public int getWidth(TextRenderer font) { return font.getWidth(line); }
+
+        public void drawText(DrawContext context, TextRenderer font, int x, int y) {
+            context.drawText(font, line, x, y + Keycaps.BASELINE_OFFSET, 0xFFFFFFFF, false);
+        }
     }
 
     private static Text quality(ItemSlotTintRenderer.Details item) {

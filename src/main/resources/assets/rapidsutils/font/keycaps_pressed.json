@@ -1,0 +1,19 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "rapidsutils:font/keycaps_pressed.png",
+      "height": 14,
+      "ascent": 11,
+      "chars": [
+        "01234567",
+        "89ABCDEF",
+        "GHIJKLMN",
+        "OPQRSTUV",
+        "WXYZ←↑↓→",
+        "⎇⌃⇧↕␣⎋⇥↵"
+      ]
+    },
+    {"type": "space", "advances": {" ": 4}}
+  ]
+}

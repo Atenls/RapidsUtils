@@ -17,5 +17,5 @@
   "tooltip.rapidsutils.compare.hidden": "已隐藏 %s 项未变化属性",
   "tooltip.rapidsutils.compare.set": "套装  %s  %s 件",
   "tooltip.rapidsutils.compare.quality": "品质  ",
-  "tooltip.rapidsutils.compare.keys": "V 仅看变化   G 隐藏对比"
+  "tooltip.rapidsutils.compare.keys": "%1$s 仅看变化   %2$s 隐藏对比"
 }

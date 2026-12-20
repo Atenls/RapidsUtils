@@ -17,5 +17,5 @@
   "tooltip.rapidsutils.compare.hidden": "%s unchanged hidden",
   "tooltip.rapidsutils.compare.set": "Set  %s  %s pcs",
   "tooltip.rapidsutils.compare.quality": "Quality  ",
-  "tooltip.rapidsutils.compare.keys": "V Changes only   G Hide panel"
+  "tooltip.rapidsutils.compare.keys": "%1$s Changes only   %2$s Hide panel"
 }

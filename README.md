@@ -126,6 +126,18 @@ No configuration library is required. If optional Mod Menu 17.0.0 is installed, 
 
 The client reuses sorted topics and laid-out rows while the relevant snapshots, text resources, available space and templates are unchanged. The server still controls coordinates and timing. Vitals cache the last formatted value per bar. Equipment comparisons cache only the current hovered pair and rebuild on item, filter, width or resource changes.
 
+## Inline keycaps
+
+Use `Keycaps.key('V', pressed)` in client text. It selects the normal or depressed pixel art without changing the surrounding font. Draw the text three pixels down in a 14 GUI-pixel row. The equipment comparison footer uses this for V and G. Holding V changes its appearance without shifting the label.
+
+Minecraft text components can also use the bundled fonts `rapidsutils:keycaps` and `rapidsutils:keycaps_pressed`, e.g. `{"text":"V","font":"rapidsutils:keycaps","color":"white","shadow_color":0}`. Scope the font to the key only. It accepts uppercase A–Z, 0–9, ← ↑ ↓ → and these symbols:
+
+| Character | ⎇ | ⌃ | ⇧ | ↕ | ␣ | ⎋ | ⇥ | ↵ |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Label | Alt | Ctrl | Shift | scroll | Space | Esc | Tab | Enter |
+
+A literal space separates keys. Plain strings in server HUD templates retain the existing formatting rules. Regenerate both font providers and textures with `java -Dfile.encoding=UTF-8 tools/GenerateKeycaps.java`.
+
 ## Equipment comparison
 
 Hover a DPItemManager equipment item in your own inventory slots to see a quality-accented comparison panel alongside the original tooltip. This also works for your inventory slots while a container is open. Container contents, server menu icons, and creative catalog entries do not trigger comparisons. The feature is enabled by default and can be toggled independently of the HUD in Mod Menu, or with `equipmentComparison` in `config/rapidsutils.json`.
