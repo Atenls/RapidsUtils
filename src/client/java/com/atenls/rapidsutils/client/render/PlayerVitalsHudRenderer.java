@@ -27,7 +27,7 @@ public final class PlayerVitalsHudRenderer {
     private static final int FLAT_HEALTH_HEALTHY = 0xF07D7D;
     private static final int FLAT_MANA_BLUE = 0x439ED1;
     private static final int TEXT_COLOR = 0xFFFFF8EC;
-    private static final int FLAT_TEXT_COLOR = 0xFFF5F6F7;
+    private static final int BADGE_WIDTH = 10;
     private static final int TRACK = 0xA3080B0F;
     private static final int TRACK_SOFT = 0x6B090D12;
     private static final int FRAME = 0x7ACFDADC;
@@ -72,6 +72,7 @@ public final class PlayerVitalsHudRenderer {
                 vitals.health(),
                 healthRatio,
                 healthColor,
+                true,
                 style
         );
         if (motion.dropProgress() >= 0.0F) {
@@ -94,6 +95,7 @@ public final class PlayerVitalsHudRenderer {
                 vitals.mana(),
                 vitals.manaRatio(),
                 manaColor,
+                false,
                 style
         );
     }
@@ -106,18 +108,60 @@ public final class PlayerVitalsHudRenderer {
             BigDecimal value,
             float ratio,
             int fillColor,
+            boolean health,
             RapidsConfig.VitalsBarStyle style
     ) {
         switch (style) {
-            case A -> drawGlassBar(context, x, y, width, ratio, fillColor);
+            case A -> {
+                int badgeX = health ? x + 1 : x + width - BADGE_WIDTH;
+                drawGemBar(context, x, y, width, ratio, fillColor, health);
+                VitalsTextRenderer.drawIcon(context, badgeX, y + 1, health);
+                if (health) x += BADGE_WIDTH;
+                width -= BADGE_WIDTH;
+            }
+            case F -> {
+                drawGlassBar(context, x, y, width, ratio, fillColor);
+                VitalsTextRenderer.drawSmooth(context, RoundingUtil.longFormat(value), x, y, width, style.height(), TEXT_COLOR);
+                return;
+            }
             case B -> drawHairlineBar(context, x, y, width, ratio, fillColor);
             case C -> drawFloatingBar(context, x, y, width, ratio, fillColor);
             case D -> drawRoundedFlatBar(context, x, y, width, ratio, fillColor);
             case E -> drawSilverBar(context, x, y, width, ratio, fillColor);
         }
 
-        VitalsTextRenderer.draw(context, RoundingUtil.longFormat(value), x, y, width, style.height(),
-                style == RapidsConfig.VitalsBarStyle.D ? FLAT_TEXT_COLOR : TEXT_COLOR);
+        VitalsTextRenderer.drawPixels(context, value, x, y, width, style.height());
+    }
+
+    private static void drawGemBar(DrawContext context, int x, int y, int width, float ratio,
+                                   int color, boolean health) {
+        int right = x + width;
+        int frame = 0xFF171522;
+        context.fill(x + 2, y, right - 2, y + 11, frame);
+        context.fill(x + 1, y + 1, x + 2, y + 10, frame);
+        context.fill(right - 2, y + 1, right - 1, y + 10, frame);
+        context.fill(x, y + 2, x + 1, y + 9, frame);
+        context.fill(right - 1, y + 2, right, y + 9, frame);
+
+        int left = x + 1 + (health ? BADGE_WIDTH : 0);
+        int end = right - 1 - (health ? 0 : BADGE_WIDTH);
+        int edge = left + filledWidth(end - left, ratio);
+        int track = health ? 0xFF392333 : 0xFF202D48;
+        context.fill(left + 1, y + 1, end - 1, y + 10, track);
+        context.fill(left, y + 2, end, y + 9, track);
+        context.fill(left + 1, y + 9, end - 1, y + 10, 0xFF494354);
+        if (edge == left) return;
+
+        int bright = health ? 0xFFFF8573 : 0xFF65E2FF;
+        int deep = health ? 0xFF86183F : 0xFF3343A6;
+        context.fill(left, y + 2, edge, y + 6, 0xFF000000 | color);
+        context.fill(left, y + 6, edge, y + 9, 0xFF000000 | mix(color, deep, 0.45F));
+        int bevelEnd = Math.min(edge, end - 1);
+        if (bevelEnd > left + 1) {
+            context.fill(left + 1, y + 1, bevelEnd, y + 2, bright);
+            context.fill(left + 1, y + 9, bevelEnd, y + 10, deep);
+        }
+        if (edge < end) context.fill(edge - 1, y + 2, edge, y + 9, bright);
     }
 
     private static void drawGlassBar(
@@ -179,6 +223,7 @@ public final class PlayerVitalsHudRenderer {
         }
         context.fill(x, y + 7, x + filledWidth, y + 8,
                 0xFF000000 | mix(color, 0x000000, 0.42F));
+        if (filledWidth == 0) return;
         int capX = x + filledWidth - 1;
         context.fill(capX, y + 2, capX + 1, y + 9,
                 0xFF000000 | mix(color, 0xFFFFFF, 0.32F));
@@ -322,11 +367,14 @@ public final class PlayerVitalsHudRenderer {
             RapidsConfig.VitalsBarStyle style
     ) {
         int inset = switch (style) {
-            case B -> 1;
+            case A, B, D -> 1;
             case E -> 2;
-            case D -> 1;
-            case A, C -> 0;
+            case C, F -> 0;
         };
+        if (style == RapidsConfig.VitalsBarStyle.A) {
+            x += BADGE_WIDTH;
+            width -= BADGE_WIDTH;
+        }
         int innerWidth = width - inset * 2;
         int dropX = Math.clamp(
                 x + inset + Math.round(innerWidth * ratio) - 1,

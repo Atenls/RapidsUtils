@@ -164,11 +164,12 @@ public final class RapidsConfig {
     }
 
     public enum VitalsBarStyle {
-        A("A · 薄雾玻璃", 9),
+        A("A · 像素宝石", 11),
         B("B · 清晰细框", 11),
         C("C · 悬浮液面", 9),
         D("D · 简洁扁平", 11),
-        E("E · 秘银刻线", 11);
+        E("E · 秘银刻线", 11),
+        F("F · 薄雾玻璃", 9);
 
         private final String displayName;
         private final int height;

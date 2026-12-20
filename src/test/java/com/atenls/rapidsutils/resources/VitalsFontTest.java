@@ -12,6 +12,41 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class VitalsFontTest {
     @Test
+    void pixelAtlasFitsOutlinedValuesAndBothBadges() throws Exception {
+        try (var stream = getClass().getResourceAsStream("/assets/rapidsutils/textures/font/vitals_pixel.png")) {
+            assertNotNull(stream);
+            var atlas = ImageIO.read(stream);
+            assertEquals(18 * 9, atlas.getWidth());
+            assertEquals(9, atlas.getHeight());
+            String sprites = "0123456789.-KMBE♥♦";
+            for (int slot = 0; slot < sprites.length(); slot++) {
+                char glyph = sprites.charAt(slot);
+                int width = switch (glyph) {
+                    case '.' -> 3;
+                    case 'M' -> 7;
+                    case '♥', '♦' -> 9;
+                    default -> 6;
+                };
+                boolean visible = false;
+                for (int y = 0; y < 9; y++) {
+                    for (int x = 0; x < 9; x++) {
+                        int argb = atlas.getRGB(slot * 9 + x, y);
+                        if (argb >>> 24 == 0) continue;
+                        assertEquals(255, argb >>> 24);
+                        assertTrue(x < width && y > 0 && y < 8, "Clipped sprite: " + glyph);
+                        if (slot < 16 && (x == 0 || x == width - 1)) {
+                            assertEquals(0xFF21192B, argb, "Shared edge must be outline only");
+                        } else {
+                            visible |= argb != 0xFF21192B;
+                        }
+                    }
+                }
+                assertTrue(visible, "Missing sprite: " + glyph);
+            }
+        }
+    }
+
+    @Test
     void layoutRemainsStableAcrossDisplayScales() {
         for (char c = '0'; c <= '9'; c++) assertEquals(6, VitalsFontMetrics.advance(c));
         assertTrue(VitalsFontMetrics.advance('.') < 3);

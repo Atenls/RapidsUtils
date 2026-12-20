@@ -1,13 +1,20 @@
 package com.atenls.rapidsutils.client.render;
 
+import com.atenls.rapidsutils.util.RoundingUtil;
 import com.atenls.rapidsutils.util.VitalsFontMetrics;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.util.Identifier;
 
-/** Vitals-only smooth textures; does not alter Minecraft's nearest-sampled fonts. */
+import java.math.BigDecimal;
+import java.math.MathContext;
+import java.math.RoundingMode;
+
 final class VitalsTextRenderer {
+    private static final Identifier PIXELS = Identifier.of("rapidsutils", "textures/font/vitals_pixel.png");
+    private static final String GLYPHS = "0123456789.-KMBE";
+    private static final int CELL_SIZE = 9;
     private static final Identifier[] ATLASES = new Identifier[17];
     static {
         for (int i = 1; i <= 16; i++) {
@@ -19,7 +26,50 @@ final class VitalsTextRenderer {
 
     private VitalsTextRenderer() {}
 
-    static void draw(DrawContext context, String text, int x, int y, int width, int height, int color) {
+    static void drawIcon(DrawContext context, int x, int y, boolean health) {
+        drawSprite(context, health ? 16 : 17, x, y, CELL_SIZE);
+    }
+
+    static void drawPixels(DrawContext context, BigDecimal value, int x, int y, int width, int height) {
+        String text = RoundingUtil.longFormat(value);
+        // Protocol values can exceed the billion suffix by hundreds of digits.
+        if (pixelWidth(text) > width) {
+            BigDecimal rounded = value.round(new MathContext(width < 43 ? 2 : 3, RoundingMode.HALF_UP));
+            int exponent = rounded.precision() - rounded.scale() - 1;
+            text = rounded.movePointLeft(exponent).stripTrailingZeros().toPlainString() + "E" + exponent;
+        }
+        int cursor = x + (width - pixelWidth(text)) / 2;
+        int top = y + (height - CELL_SIZE) / 2;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            int advance = pixelAdvance(c);
+            drawSprite(context, GLYPHS.indexOf(c), cursor, top, advance + 1);
+            cursor += advance;
+        }
+    }
+
+    private static int pixelWidth(String text) {
+        int width = 1; // Adjacent glyphs share an outline pixel.
+        for (int i = 0; i < text.length(); i++) {
+            width += pixelAdvance(text.charAt(i));
+        }
+        return width;
+    }
+
+    private static int pixelAdvance(char c) {
+        return switch (c) {
+            case '.' -> 2;
+            case 'M' -> 6;
+            default -> 5;
+        };
+    }
+
+    private static void drawSprite(DrawContext context, int slot, int x, int y, int width) {
+        context.drawTexture(RenderPipelines.GUI_TEXTURED, PIXELS, x, y, slot * CELL_SIZE, 0,
+                width, CELL_SIZE, 18 * CELL_SIZE, CELL_SIZE);
+    }
+
+    static void drawSmooth(DrawContext context, String text, int x, int y, int width, int height, int color) {
         double guiScale = MinecraftClient.getInstance().getWindow().getScaleFactor();
         int density = VitalsFontMetrics.density(guiScale);
         int cell = VitalsFontMetrics.CELL;
