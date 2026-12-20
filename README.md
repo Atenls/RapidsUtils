@@ -17,7 +17,7 @@ When the server advertises the incoming Plugin Messaging channel `rapidsclientda
 
 ## Equipment skill cooldowns
 
-With ZeroAttribute, a cyan sector on each DPIM item sweeps clockwise from twelve o'clock.
+With ZeroAttribute, a cyan overlay fills the entire 16×16 DPIM item slot and recedes counterclockwise from twelve o'clock.
 It follows the item's UID across hotbar and local inventory slots. Toggle 技能冷却 in settings
 (`skillCooldowns`). Vanilla cooldowns and item tinting remain independent.
 

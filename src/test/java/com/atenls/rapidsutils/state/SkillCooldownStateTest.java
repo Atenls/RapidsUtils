@@ -29,19 +29,22 @@ class SkillCooldownStateTest {
         assertTrue(state.empty());
     }
 
-    @Test void clockwiseWipeRemovesRightHalfFirst() {
+    @Test void counterclockwiseWipeRemovesLeftHalfFirst() {
         assertTrue(CooldownSector.spans(0).isEmpty());
         int previous = 0;
         for (int step = 1; step <= 128; step++) {
             int pixels = 0;
             for (var span : CooldownSector.spans(step / 128d)) {
                 assertTrue(span.x() >= 0 && span.end() <= 16 && span.end() > span.x());
-                if (step == 64) assertTrue(span.end() <= 8);
+                if (step == 96 && span.y() < 8) assertTrue(span.x() >= 8);
+                if (step == 64) assertTrue(span.x() >= 8);
+                if (step == 32) assertTrue(span.x() >= 8 && span.y() < 8);
                 pixels += span.end() - span.x();
             }
+            if (step % 32 == 0) assertEquals(step * 2, pixels);
             assertTrue(pixels >= previous);
             previous = pixels;
         }
-        assertEquals(208,previous);
+        assertEquals(256,previous);
     }
 }

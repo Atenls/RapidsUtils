@@ -45,7 +45,7 @@ public final class SkillCooldownRenderer {
         if (remaining <= 0) return;
         for (var span : CooldownSector.spans(remaining)) {
             context.fill(x + span.x(),y + span.y(),x + span.end(),y + span.y() + 1,
-                    span.rim() ? 0xD858F4FF : 0x8022A6CE);
+                    0x8022A6CE);
         }
     }
 }
