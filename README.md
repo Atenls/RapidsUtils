@@ -79,7 +79,7 @@ The first valid message activates the player-vitals override. While active, the 
 
 Select a style in Mod Menu or set `vitalsBarStyle` in `config/rapidsutils.json`. The default **A** uses an 11-pixel beveled frame with a heart on the left and a mana drop on the right. The icons sit outside the measured fill. **B** uses a hairline frame, **C** floats over a narrow track, **D** uses a rounded flat fill, and **E** adds silver end caps. **F** retains the previous nine-pixel misted glass and smooth font.
 
-Styles A–E use five-pixel-tall numerals with a one-pixel dark outline, aligned to whole GUI pixels. Oversized values switch to scientific notation. Run `java tools/GenerateVitalsPixels.java` to regenerate the pixel font and icons.
+Styles A–E use 5×7 numerals and smaller five-pixel suffixes with a one-pixel burgundy or navy outline, aligned to whole GUI pixels. Oversized values switch to scientific notation. Run `java tools/GenerateVitalsPixels.java` to regenerate the pixel font and icons.
 
 Values and fill update immediately. Lost health stays pale red for 300 ms and recedes over 320 ms. Spent mana recedes in light blue over 260 ms. New health flashes green for 420 ms. Style A pulses the heart and frame below or at 25% health, faster at 10%. Zero health disables the warning.
 

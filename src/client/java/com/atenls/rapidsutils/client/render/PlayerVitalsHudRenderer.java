@@ -134,7 +134,7 @@ public final class PlayerVitalsHudRenderer {
         if (style == RapidsConfig.VitalsBarStyle.F) {
             VitalsTextRenderer.drawSmooth(context, RoundingUtil.longFormat(value), x, y, width, style.height(), TEXT_COLOR);
         } else {
-            VitalsTextRenderer.drawPixels(context, value, x, y, width, style.height());
+            VitalsTextRenderer.drawPixels(context, value, x, y, width, style.height(), health);
         }
     }
 

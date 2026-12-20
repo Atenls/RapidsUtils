@@ -27,23 +27,25 @@ final class VitalsTextRenderer {
     private VitalsTextRenderer() {}
 
     static void drawIcon(DrawContext context, int x, int y, boolean health) {
-        drawSprite(context, health ? 16 : 17, x, y, CELL_SIZE);
+        drawSprite(context, health ? 16 : 17, 0, x, y, CELL_SIZE);
     }
 
-    static void drawPixels(DrawContext context, BigDecimal value, int x, int y, int width, int height) {
+    static void drawPixels(DrawContext context, BigDecimal value, int x, int y, int width, int height, boolean health) {
         String text = RoundingUtil.longFormat(value);
         // Protocol values can exceed the billion suffix by hundreds of digits.
-        if (pixelWidth(text) > width) {
-            BigDecimal rounded = value.round(new MathContext(width < 43 ? 2 : 3, RoundingMode.HALF_UP));
+        int length = pixelWidth(text);
+        for (int precision = 3; length > width && precision > 0; precision--) {
+            BigDecimal rounded = value.round(new MathContext(precision, RoundingMode.HALF_UP));
             int exponent = rounded.precision() - rounded.scale() - 1;
             text = rounded.movePointLeft(exponent).stripTrailingZeros().toPlainString() + "E" + exponent;
+            length = pixelWidth(text);
         }
-        int cursor = x + (width - pixelWidth(text)) / 2;
+        int cursor = x + (width - length) / 2;
         int top = y + (height - CELL_SIZE) / 2;
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
             int advance = pixelAdvance(c);
-            drawSprite(context, GLYPHS.indexOf(c), cursor, top, advance + 1);
+            drawSprite(context, GLYPHS.indexOf(c), health ? 0 : CELL_SIZE, cursor, top, advance + 1);
             cursor += advance;
         }
     }
@@ -58,15 +60,15 @@ final class VitalsTextRenderer {
 
     private static int pixelAdvance(char c) {
         return switch (c) {
-            case '.' -> 2;
-            case 'M' -> 6;
-            default -> 5;
+            case '.' -> 3;
+            case 'K', 'B', 'E' -> 5;
+            default -> 6;
         };
     }
 
-    private static void drawSprite(DrawContext context, int slot, int x, int y, int width) {
-        context.drawTexture(RenderPipelines.GUI_TEXTURED, PIXELS, x, y, slot * CELL_SIZE, 0,
-                width, CELL_SIZE, 18 * CELL_SIZE, CELL_SIZE);
+    private static void drawSprite(DrawContext context, int slot, int row, int x, int y, int width) {
+        context.drawTexture(RenderPipelines.GUI_TEXTURED, PIXELS, x, y, slot * CELL_SIZE, row,
+                width, CELL_SIZE, 18 * CELL_SIZE, 2 * CELL_SIZE);
     }
 
     static void drawSmooth(DrawContext context, String text, int x, int y, int width, int height, int color) {

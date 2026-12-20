@@ -17,31 +17,40 @@ class VitalsFontTest {
             assertNotNull(stream);
             var atlas = ImageIO.read(stream);
             assertEquals(18 * 9, atlas.getWidth());
-            assertEquals(9, atlas.getHeight());
-            String sprites = "0123456789.-KMBE♥♦";
+            assertEquals(18, atlas.getHeight());
+            String sprites = "0123456789.-KMBE♥♦0123456789.-KMBE";
             for (int slot = 0; slot < sprites.length(); slot++) {
                 char glyph = sprites.charAt(slot);
                 int width = switch (glyph) {
-                    case '.' -> 3;
-                    case 'M' -> 7;
+                    case '.' -> 4;
+                    case 'K', 'B', 'E' -> 6;
                     case '♥', '♦' -> 9;
-                    default -> 6;
+                    default -> 7;
                 };
-                boolean visible = false;
+                int outline = slot < 18 ? 0xFF481528 : 0xFF10274D;
+                int inkRows = 0;
                 for (int y = 0; y < 9; y++) {
+                    boolean hasInk = false;
                     for (int x = 0; x < 9; x++) {
-                        int argb = atlas.getRGB(slot * 9 + x, y);
+                        int argb = atlas.getRGB(slot % 18 * 9 + x, slot / 18 * 9 + y);
                         if (argb >>> 24 == 0) continue;
                         assertEquals(255, argb >>> 24);
-                        assertTrue(x < width && y > 0 && y < 8, "Clipped sprite: " + glyph);
-                        if (slot < 16 && (x == 0 || x == width - 1)) {
-                            assertEquals(0xFF21192B, argb, "Shared edge must be outline only");
+                        assertTrue(x < width, "Clipped sprite: " + glyph);
+                        if (width < 9 && (x == 0 || x == width - 1 || y == 0 || y == 8)) {
+                            assertEquals(outline, argb, "Shared edge must be outline only");
                         } else {
-                            visible |= argb != 0xFF21192B;
+                            hasInk |= argb != outline;
                         }
                     }
+                    if (hasInk) inkRows++;
                 }
-                assertTrue(visible, "Missing sprite: " + glyph);
+                int expected = switch (glyph) {
+                    case '.', '-' -> 1;
+                    case 'K', 'M', 'B', 'E' -> 5;
+                    case '♥' -> 6;
+                    default -> 7;
+                };
+                assertEquals(expected, inkRows, "Ink height: " + glyph);
             }
         }
     }
