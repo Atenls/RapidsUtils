@@ -12,7 +12,7 @@ import java.util.OptionalInt;
 
 /** DPIM tags are the eligibility boundary; item names are only a color fallback. */
 public final class SlotTintColors {
-    private static final Resolution INELIGIBLE = new Resolution(false, OptionalInt.empty(), "", false, "", false);
+    private static final Resolution INELIGIBLE = new Resolution(false, OptionalInt.empty(), "", false, "", false, ItemFeatures.EMPTY);
     private final Map<String, Integer> colors;
 
     private SlotTintColors(Map<String, Integer> colors) {
@@ -58,17 +58,13 @@ public final class SlotTintColors {
                     break;
                 }
             }
-            String bind = tag(tags, "bind");
+            String bind = ItemFeatures.tag(tags, "bind");
             return new Resolution(true, color, quality, !bind.isEmpty() && !bind.equalsIgnoreCase("false")
-                    && !bind.equals("0"), tag(tags, "sets"), !tag(tags, "weapon-type").isEmpty());
+                    && !bind.equals("0"), ItemFeatures.tag(tags, "sets"), !ItemFeatures.tag(tags, "weapon-type").isEmpty(),
+                    ItemFeatures.read(tags));
         } catch (RuntimeException exception) {
             return INELIGIBLE;
         }
-    }
-
-    private static String tag(JsonObject tags, String key) {
-        var value = tags.get(key);
-        return value != null && value.isJsonPrimitive() ? value.getAsString().strip() : "";
     }
 
     private static String normalize(String name) {
@@ -78,7 +74,7 @@ public final class SlotTintColors {
     }
 
     public record Resolution(boolean eligible, OptionalInt qualityColor, String quality, boolean bound,
-                             String set, boolean weapon) {
+                             String set, boolean weapon, ItemFeatures features) {
         public boolean corners() {
             return quality.equals("卓越") || pulse();
         }

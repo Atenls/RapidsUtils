@@ -4,6 +4,7 @@ import com.atenls.rapidsutils.client.RapidsUtilsClient;
 import com.atenls.rapidsutils.client.config.RapidsConfig;
 import com.atenls.rapidsutils.equipment.SlotTintColors;
 import com.atenls.rapidsutils.equipment.InventoryGains;
+import com.atenls.rapidsutils.equipment.ItemFeatures;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.player.PlayerInventory;
 import com.atenls.rapidsutils.text.MinecraftColorParser;
@@ -30,6 +31,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 
 public final class ItemSlotTintRenderer {
+    private static final Identifier DIGITS = Identifier.of("rapidsutils", "textures/gui/enhancement.png");
     private static final Identifier TEXTURE = Identifier.of("rapidsutils", "textures/gui/item_slot_tint.png");
     private static final Identifier CENTER_TEXTURE = Identifier.of("rapidsutils", "textures/gui/item_slot_tint_center.png");
     private static final Map<NbtComponent, Details> TAG_CACHE = cache();
@@ -172,7 +174,7 @@ public final class ItemSlotTintRenderer {
             int y = slot.y;
             float gain = slot.inventory == owner ? GAINS.strength(slot.getIndex(), item.key()) : 0;
             if (tags.corners() || gain > 0) {
-                int rgb = tags.qualityColor().orElse(0xFFE095);
+                int rgb = tags.features().highlight().orElse(tags.qualityColor().orElse(0xFFE095));
                 int alpha = tags.pulse() ? pulse : 170;
                 if (gain > 0) {
                     rgb = 0xFFF2AA;
@@ -188,15 +190,45 @@ public final class ItemSlotTintRenderer {
                     context.fill(x + 15, y + 6, x + 16, y + 10, color);
                 }
             }
+            ItemFeatures features = tags.features();
+            if (features.enhancement() > 0) drawEnhancement(context, x, y, features);
+            if (features.hasDurability()) {
+                // The native bar occupies rows 13–14. Stack counts cover the lower right.
+                int row = y + (slot.getStack().getCount() > 1 ? 7 : 15);
+                int pixels = features.durability() == 0 ? 0 : Math.max(1, Math.round(14 * features.fraction()));
+                context.fill(x + 1, row, x + 15, row + 1, 0xFF261D2A);
+                if (pixels > 0) {
+                    context.fill(x + 1, row, x + 1 + pixels, row + 1, 0xFF000000 | features.durabilityColor());
+                }
+            }
             if (tags.bound()) {
                 // Leave the stack count and durability strip unobstructed.
-                context.fill(x + 10, y, x + 16, y + 7, 0xEA181626);
+                context.fill(x + 11, y, x + 16, y + 7, 0xFF181626);
                 context.fill(x + 12, y + 1, x + 15, y + 4, 0xFFFFDF92);
                 context.fill(x + 13, y + 2, x + 14, y + 4, 0xFF181626);
                 context.fill(x + 11, y + 3, x + 16, y + 6, 0xFFFFCC72);
                 context.fill(x + 13, y + 4, x + 14, y + 5, 0xFF754626);
+            } else if (features.marketBlocked()) {
+                context.fill(x + 11, y, x + 16, y + 7, 0xFF291623);
+                context.fill(x + 12, y + 1, x + 15, y + 6, 0xFFFF5965);
+                context.fill(x + 11, y + 2, x + 16, y + 5, 0xFFFF5965);
+                context.fill(x + 12, y + 3, x + 15, y + 4, 0xFFFFF8EF);
             }
         }
+    }
+
+    private static void drawEnhancement(DrawContext context, int x, int y, ItemFeatures features) {
+        int level = features.enhancement();
+        int color = 0xFF000000 | features.enhancementColor();
+        context.fill(x, y, x + (level < 10 ? 8 : 11), y + 7, 0xF20F1421);
+        // Only two digits fit next to a lock. Use 99+ for higher custom caps.
+        digit(context, x, y + 1, level > 99 ? 9 : 10, color);
+        if (level >= 10) digit(context, x + 4, y + 1, Math.min(9, level / 10), color);
+        digit(context, x + (level < 10 ? 4 : 8), y + 1, level > 99 ? 10 : level % 10, color);
+    }
+
+    private static void digit(DrawContext context, int x, int y, int index, int color) {
+        context.drawTexture(RenderPipelines.GUI_TEXTURED, DIGITS, x, y, index * 3F, 0F, 3, 5, 3, 5, 33, 5, color);
     }
 
     private static OptionalInt nameColor(Text name) {
