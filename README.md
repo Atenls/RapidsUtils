@@ -81,6 +81,8 @@ Select a style in Mod Menu or set `vitalsBarStyle` in `config/rapidsutils.json`.
 
 Styles A–E use five-pixel-tall numerals with a one-pixel dark outline, aligned to whole GUI pixels. Oversized values switch to scientific notation. Run `java tools/GenerateVitalsPixels.java` to regenerate the pixel font and icons.
 
+Values and fill update immediately. Lost health stays pale red for 300 ms and recedes over 320 ms. Spent mana recedes in light blue over 260 ms. New health flashes green for 420 ms. Style A pulses the heart and frame below or at 25% health, faster at 10%. Zero health disables the warning.
+
 Health shifts from dark red to bright red as it fills. Mana stays blue. At 25% health or below, the health bar occasionally performs a short pixel shake and drops a small blood pixel from the current fill edge.
 
 Style F values use a dedicated smooth renderer with [Roboto Mono](https://github.com/googlefonts/RobotoMono) Medium (weight 500), subset to printable ASCII as **Rapids Vitals**. The font and derived atlases remain under SIL OFL 1.1; see the bundled `assets/rapidsutils/font/ofl_roboto_mono.txt`. Digits and letters use six-pixel monospaced advances, with a compact 2.5-pixel decimal point, and approximately seven GUI pixels of visible height. Style F centers the cap area without a shadow.

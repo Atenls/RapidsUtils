@@ -2,7 +2,7 @@ package com.atenls.rapidsutils.client.render;
 
 import com.atenls.rapidsutils.client.RapidsUtilsClient;
 import com.atenls.rapidsutils.client.config.RapidsConfig;
-import com.atenls.rapidsutils.protocol.PlayerVitals;
+import com.atenls.rapidsutils.state.PlayerVitalsState.Bar;
 import com.atenls.rapidsutils.state.PlayerVitalsState;
 import com.atenls.rapidsutils.util.RoundingUtil;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudStatusBarHeightRegistry;
@@ -44,10 +44,12 @@ public final class PlayerVitalsHudRenderer {
     }
 
     public void render(DrawContext context, RenderTickCounter tickCounter) {
-        state.snapshot().ifPresent(vitals -> renderBars(context, tickCounter, vitals));
+        state.frame().ifPresent(vitals -> renderBars(context, tickCounter, vitals));
     }
 
-    private void renderBars(DrawContext context, RenderTickCounter tickCounter, PlayerVitals vitals) {
+    private void renderBars(DrawContext context, RenderTickCounter tickCounter, PlayerVitalsState.Frame frame) {
+        long now = System.nanoTime();
+        var vitals = frame.vitals();
         int groupWidth = Math.min(GROUP_WIDTH, context.getScaledWindowWidth() - 12);
         int barWidth = Math.round(groupWidth * BAR_WIDTH_RATIO);
         if (barWidth < 48) {
@@ -57,7 +59,7 @@ public final class PlayerVitalsHudRenderer {
         RapidsConfig.VitalsBarStyle style = config.vitalsBarStyle;
         int groupX = (context.getScaledWindowWidth() - groupWidth) / 2;
         int y = context.getScaledWindowHeight() - HudStatusBarHeightRegistry.getHeight(ID) - (style.height() - 9);
-        float healthRatio = vitals.healthRatio();
+        float healthRatio = frame.health().ratio();
         int healthColor = style == RapidsConfig.VitalsBarStyle.D
                 ? mix(FLAT_HEALTH_CRITICAL, FLAT_HEALTH_HEALTHY, healthRatio)
                 : mix(HEALTH_CRITICAL, HEALTH_HEALTHY, healthRatio);
@@ -70,7 +72,7 @@ public final class PlayerVitalsHudRenderer {
                 y + motion.y(),
                 barWidth,
                 vitals.health(),
-                healthRatio,
+                frame.health(), now,
                 healthColor,
                 true,
                 style
@@ -93,7 +95,7 @@ public final class PlayerVitalsHudRenderer {
                 y,
                 barWidth,
                 vitals.mana(),
-                vitals.manaRatio(),
+                frame.mana(), now,
                 manaColor,
                 false,
                 style
@@ -106,37 +108,67 @@ public final class PlayerVitalsHudRenderer {
             int y,
             int width,
             BigDecimal value,
-            float ratio,
+            Bar bar, long now,
             int fillColor,
             boolean health,
             RapidsConfig.VitalsBarStyle style
     ) {
+        float ratio = bar.ratio();
+        float pulse = health ? bar.heartbeat(now) : 0;
         switch (style) {
             case A -> {
                 int badgeX = health ? x + 1 : x + width - BADGE_WIDTH;
-                drawGemBar(context, x, y, width, ratio, fillColor, health);
-                VitalsTextRenderer.drawIcon(context, badgeX, y + 1, health);
+                drawGemBar(context, x, y, width, ratio, fillColor, health, pulse);
+                VitalsTextRenderer.drawIcon(context, badgeX, y + 1 - Math.round(pulse), health);
                 if (health) x += BADGE_WIDTH;
                 width -= BADGE_WIDTH;
             }
-            case F -> {
-                drawGlassBar(context, x, y, width, ratio, fillColor);
-                VitalsTextRenderer.drawSmooth(context, RoundingUtil.longFormat(value), x, y, width, style.height(), TEXT_COLOR);
-                return;
-            }
+            case F -> drawGlassBar(context, x, y, width, ratio, fillColor);
             case B -> drawHairlineBar(context, x, y, width, ratio, fillColor);
             case C -> drawFloatingBar(context, x, y, width, ratio, fillColor);
             case D -> drawRoundedFlatBar(context, x, y, width, ratio, fillColor);
             case E -> drawSilverBar(context, x, y, width, ratio, fillColor);
         }
 
-        VitalsTextRenderer.drawPixels(context, value, x, y, width, style.height());
+        drawFeedback(context, x, y, width, bar, now, health, style);
+        if (style == RapidsConfig.VitalsBarStyle.F) {
+            VitalsTextRenderer.drawSmooth(context, RoundingUtil.longFormat(value), x, y, width, style.height(), TEXT_COLOR);
+        } else {
+            VitalsTextRenderer.drawPixels(context, value, x, y, width, style.height());
+        }
+    }
+
+    private static void drawFeedback(DrawContext context, int x, int y, int width, Bar bar, long now,
+                                     boolean health, RapidsConfig.VitalsBarStyle style) {
+        int inset = trackInset(style);
+        int left = x + inset;
+        int span = width - 2 * inset;
+        int edge = left + filledWidth(span, bar.ratio());
+        int trail = left + filledWidth(span, bar.trail(now, health));
+        int top = y + (style == RapidsConfig.VitalsBarStyle.C ? 3 : 2);
+        int bottom = y + style.height() - (style.height() == 9 ? 1 : 2);
+        if (trail > edge) {
+            context.fill(edge, top, trail, bottom, health ? 0xFFFFAA9D : 0xFF8DE3FF);
+        }
+        float healing = bar.healing(now);
+        if (healing > 0) {
+            int start = left + filledWidth(span, bar.healStart());
+            if (edge > start) context.fill(start, top, edge, bottom, alphaColor(healing, 0x67F3AC));
+        }
+    }
+
+    private static int trackInset(RapidsConfig.VitalsBarStyle style) {
+        return switch (style) {
+            case A, B, D -> 1;
+            case E -> 2;
+            case C, F -> 0;
+        };
     }
 
     private static void drawGemBar(DrawContext context, int x, int y, int width, float ratio,
-                                   int color, boolean health) {
+                                   int color, boolean health, float pulse) {
         int right = x + width;
-        int frame = 0xFF171522;
+        int frame = 0xFF000000 | mix(0x171522, 0xA9213A, pulse);
         context.fill(x + 2, y, right - 2, y + 11, frame);
         context.fill(x + 1, y + 1, x + 2, y + 10, frame);
         context.fill(right - 2, y + 1, right - 1, y + 10, frame);
@@ -333,7 +365,7 @@ public final class PlayerVitalsHudRenderer {
 
     private static LowHealthMotion lowHealthMotion(RenderTickCounter tickCounter, float healthRatio) {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (healthRatio > LOW_HEALTH_THRESHOLD || client.world == null) {
+        if (healthRatio <= 0 || healthRatio > LOW_HEALTH_THRESHOLD || client.world == null) {
             return LowHealthMotion.NONE;
         }
 
@@ -366,11 +398,7 @@ public final class PlayerVitalsHudRenderer {
             float progress,
             RapidsConfig.VitalsBarStyle style
     ) {
-        int inset = switch (style) {
-            case A, B, D -> 1;
-            case E -> 2;
-            case C, F -> 0;
-        };
+        int inset = trackInset(style);
         if (style == RapidsConfig.VitalsBarStyle.A) {
             x += BADGE_WIDTH;
             width -= BADGE_WIDTH;
