@@ -89,7 +89,9 @@ public final class EquipmentComparisonTooltip {
         var before = ItemSlotTintRenderer.details(equipped);
         var after = ItemSlotTintRenderer.details(candidate);
         boolean setChanged = !before.set().equalsIgnoreCase(after.set());
-        if (rows.isEmpty() && !setChanged) return List.of();
+        var featureLines = ItemFeatureTooltip.lines(after.tags(), old.isPresent() ? before.tags() : null, changesOnly);
+        if (rows.isEmpty() && !setChanged && featureLines.isEmpty()
+                && !after.tags().features().hasProgress() && !before.tags().features().hasProgress()) return List.of();
 
         List<Text> comparison = new ArrayList<>();
         comparison.add(Text.translatable("tooltip.rapidsutils.compare.slot." + slot.getName())
@@ -108,6 +110,10 @@ public final class EquipmentComparisonTooltip {
         }
         if (!equipped.isEmpty() && old.isEmpty()) {
             comparison.add(Text.translatable("tooltip.rapidsutils.compare.no_attributes").formatted(Formatting.GRAY));
+        }
+        if (!featureLines.isEmpty()) {
+            comparison.add(Text.empty());
+            comparison.addAll(featureLines);
         }
         var groups = new EnumMap<Change, List<Text>>(Change.class);
         for (var row : rows) {
@@ -312,6 +318,7 @@ public final class EquipmentComparisonTooltip {
         private int accent;
         private int sideWidth;
         private int sideHeight;
+        private List<Text> standalone;
 
         public void beginFrame(Slot slot) {
             rendered = false;
@@ -326,9 +333,26 @@ public final class EquipmentComparisonTooltip {
                 revision = RapidsUtilsClient.textRevision();
                 candidate = next.copy();
                 target = slot(next);
+                standalone = null;
                 cached = null;
             }
             return target;
+        }
+
+        /** Non-comparable items and the currently equipped item have no comparison panel. */
+        public List<Text> standalone(Slot slot, ItemStack stack) {
+            var player = MinecraftClient.getInstance().player;
+            if (player == null || slot == null || slot.inventory != player.getInventory()
+                    || slot.getStack() != stack || stack.isEmpty() || !RapidsConfig.get().equipmentComparison) {
+                return List.of();
+            }
+            var equipmentSlot = resolveSlot(stack);
+            if (equipmentSlot != null && player.getEquippedStack(equipmentSlot) != stack) return List.of();
+            if (standalone == null) {
+                var details = ItemSlotTintRenderer.details(stack);
+                standalone = details.key().isEmpty() ? List.of() : ItemFeatureTooltip.lines(details.tags(), null, false);
+            }
+            return standalone;
         }
 
         private List<TooltipComponent> panel(ItemStack next, ItemStack old, EquipmentSlot slot, int width, boolean changesOnly) {
@@ -338,7 +362,8 @@ public final class EquipmentComparisonTooltip {
                 equipped = old.copy();
                 screenWidth = width;
                 filtered = changesOnly;
-                accent = ItemSlotTintRenderer.color(next).orElse(0x86CFC5);
+                accent = ItemSlotTintRenderer.details(next).tags().features().highlight()
+                        .orElse(ItemSlotTintRenderer.color(next).orElse(0x86CFC5));
                 cached = buildPanel(next, old, slot, ComparisonLayout.availableWidth(width), changesOnly);
                 TextRenderer font = MinecraftClient.getInstance().textRenderer;
                 sideWidth = width(cached, font);
@@ -374,6 +399,7 @@ public final class EquipmentComparisonTooltip {
             hovered = null;
             cached = null;
             target = null;
+            standalone = null;
             candidate = ItemStack.EMPTY;
             equipped = ItemStack.EMPTY;
             rendered = false;

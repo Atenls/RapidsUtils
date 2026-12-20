@@ -206,12 +206,13 @@ public final class ItemSlotTintRenderer {
                 context.fill(x + 11, y, x + 16, y + 7, 0xFF181626);
                 context.fill(x + 12, y + 1, x + 15, y + 4, 0xFFFFDF92);
                 context.fill(x + 13, y + 2, x + 14, y + 4, 0xFF181626);
-                context.fill(x + 11, y + 3, x + 16, y + 6, 0xFFFFCC72);
+                context.fill(x + 11, y + 3, x + 16, y + 6, 0xFF905E32);
+                context.fill(x + 12, y + 3, x + 15, y + 6, 0xFFFFCC72);
                 context.fill(x + 13, y + 4, x + 14, y + 5, 0xFF754626);
             } else if (features.marketBlocked()) {
                 context.fill(x + 11, y, x + 16, y + 7, 0xFF291623);
                 context.fill(x + 12, y + 1, x + 15, y + 6, 0xFFFF5965);
-                context.fill(x + 11, y + 2, x + 16, y + 5, 0xFFFF5965);
+                context.fill(x + 11, y + 2, x + 16, y + 5, 0xFFD53B52);
                 context.fill(x + 12, y + 3, x + 15, y + 4, 0xFFFFF8EF);
             }
         }
@@ -223,8 +224,16 @@ public final class ItemSlotTintRenderer {
         context.fill(x, y, x + (level < 10 ? 8 : 11), y + 7, 0xF20F1421);
         // Only two digits fit next to a lock. Use 99+ for higher custom caps.
         digit(context, x, y + 1, level > 99 ? 9 : 10, color);
-        if (level >= 10) digit(context, x + 4, y + 1, Math.min(9, level / 10), color);
-        digit(context, x + (level < 10 ? 4 : 8), y + 1, level > 99 ? 10 : level % 10, color);
+        // Use a compact leading 1
+        // to leave a separator before the status icon on +10 through +19.
+        if (level >= 10 && level < 20) {
+            context.fill(x + 4, y + 1, x + 5, y + 6, color);
+            context.fill(x + 3, y + 2, x + 4, y + 3, color);
+            digit(context, x + 7, y + 1, level % 10, color);
+        } else {
+            if (level >= 20) digit(context, x + 4, y + 1, Math.min(9, level / 10), color);
+            digit(context, x + (level < 10 ? 4 : 8), y + 1, level > 99 ? 10 : level % 10, color);
+        }
     }
 
     private static void digit(DrawContext context, int x, int y, int index, int color) {

@@ -5,13 +5,19 @@ import com.atenls.rapidsutils.client.equipment.TooltipScrollHandler;
 import com.atenls.rapidsutils.client.render.ItemSlotTintRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
+import net.minecraft.item.ItemStack;
 import net.minecraft.screen.slot.Slot;
+import net.minecraft.text.Text;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Mixin(HandledScreen.class)
 public abstract class HandledScreenMixin implements TooltipScrollHandler {
@@ -42,6 +48,16 @@ public abstract class HandledScreenMixin implements TooltipScrollHandler {
     @Inject(method = "drawSlots", at = @At("TAIL"))
     private void rapidsutils$badges(DrawContext context, int mouseX, int mouseY, CallbackInfo ci) {
         ItemSlotTintRenderer.drawBadges(context, ((HandledScreen<?>) (Object) this).getScreenHandler().slots);
+    }
+
+    @Inject(method = "getTooltipFromItem", at = @At("RETURN"), cancellable = true)
+    private void rapidsutils$features(ItemStack stack, CallbackInfoReturnable<List<Text>> cir) {
+        var extra = rapidsutils$scroll.standalone(focusedSlot, stack);
+        if (extra.isEmpty() || cir.getReturnValue().isEmpty()) return;
+        var lines = new ArrayList<>(cir.getReturnValue());
+        lines.add(Text.empty());
+        lines.addAll(extra);
+        cir.setReturnValue(lines);
     }
 
     @Inject(method = "drawMouseoverTooltip", at = @At("HEAD"))

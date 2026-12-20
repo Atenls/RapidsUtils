@@ -17,5 +17,21 @@
   "tooltip.rapidsutils.compare.hidden": "%s unchanged hidden",
   "tooltip.rapidsutils.compare.set": "Set  %s  %s pcs",
   "tooltip.rapidsutils.compare.quality": "Quality  ",
-  "tooltip.rapidsutils.compare.keys": "%1$s Changes only   %2$s Hide panel"
+  "tooltip.rapidsutils.compare.keys": "%1$s Changes only   %2$s Hide panel",
+  "tooltip.rapidsutils.item.level": "Item level",
+  "tooltip.rapidsutils.item.grade": "Grade",
+  "tooltip.rapidsutils.item.enhance": "Enhancement",
+  "tooltip.rapidsutils.item.upgrades": "Upgrades",
+  "tooltip.rapidsutils.item.rerolls": "Reforges",
+  "tooltip.rapidsutils.item.conversions": "Element conversions",
+  "tooltip.rapidsutils.item.durability": "Durability",
+  "tooltip.rapidsutils.item.limits": "▌ Restrictions",
+  "tooltip.rapidsutils.item.bound": "Bound",
+  "tooltip.rapidsutils.item.market": "Market blocked",
+  "tooltip.rapidsutils.item.no-enhance": "No enhancement",
+  "tooltip.rapidsutils.item.no-levelup": "No leveling",
+  "tooltip.rapidsutils.item.no-attrup": "No affix upgrades",
+  "tooltip.rapidsutils.item.no-reforge": "No reforging",
+  "tooltip.rapidsutils.item.no-dissociate": "No dissociation",
+  "tooltip.rapidsutils.item.no-element-convert": "No element conversion"
 }
