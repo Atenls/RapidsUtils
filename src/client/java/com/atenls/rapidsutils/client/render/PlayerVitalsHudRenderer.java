@@ -36,7 +36,7 @@ public final class PlayerVitalsHudRenderer {
     private static final int[] LOW_HEALTH_SHAKE_Y = {0, 0, 0, 1, 0, 0, 0, 0, 0};
 
     private final VitalsLabel healthLabel = new VitalsLabel();
-    private final VitalsLabel manaLabel = new VitalsLabel();
+    private final VitalsLabel manaLabel = new VitalsLabel(true);
     private final PlayerVitalsState state;
     private final RapidsConfig config;
 

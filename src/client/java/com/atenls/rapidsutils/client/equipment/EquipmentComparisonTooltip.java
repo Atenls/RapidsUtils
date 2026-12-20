@@ -117,18 +117,16 @@ public final class EquipmentComparisonTooltip {
 
         List<Text> comparison = new ArrayList<>();
         comparison.add(Text.translatable("tooltip.rapidsutils.compare.slot." + slot.getName())
-                .withColor(0xF6E7C7));
+                .formatted(Formatting.GRAY));
         comparison.add(equipped.isEmpty() ? Text.translatable("tooltip.rapidsutils.compare.empty").formatted(Formatting.GRAY)
-                : Text.translatable("tooltip.rapidsutils.compare.equipped", cleanTitle(equipped.getName())).withColor(0xBAC5D7));
+                : Text.translatable("tooltip.rapidsutils.compare.equipped", cleanTitle(equipped.getName())).formatted(Formatting.GRAY));
         if (qualityChanged) {
-            comparison.add(Text.translatable("tooltip.rapidsutils.compare.quality").withColor(0x9CAAC1)
+            comparison.add(Text.translatable("tooltip.rapidsutils.compare.quality").formatted(Formatting.GRAY)
                     .append(quality(before)).append(" → ").append(quality(after)));
         }
         if (setChanged) {
-            if (!before.set().isBlank()) comparison.add(Text.translatable("tooltip.rapidsutils.compare.set",
-                    before.set(), "-1").withColor(Change.LOSS.color));
-            if (!after.set().isBlank()) comparison.add(Text.translatable("tooltip.rapidsutils.compare.set",
-                    after.set(), "+1").withColor(Change.GAIN.color));
+            comparison.add(Text.translatable("tooltip.rapidsutils.compare.set",
+                    setName(before.set()), setName(after.set())).formatted(Formatting.GRAY));
         }
         if (!equipped.isEmpty() && old.isEmpty()) {
             comparison.add(Text.translatable("tooltip.rapidsutils.compare.no_attributes").formatted(Formatting.GRAY));
@@ -144,7 +142,7 @@ public final class EquipmentComparisonTooltip {
             boolean percent = row.key().percent() || display.percent() || row.key().name().endsWith("_PERCENT");
             String unit = percent ? "%" : "";
             var line = Text.literal("  ").append(Text.literal(display.icon() + display.name()).withColor(display.color()));
-            line.append(Text.literal("  " + range(row.before().min(), row.before().max()) + unit).withColor(0xABB8CC));
+            line.append(Text.literal("  " + range(row.before().min(), row.before().max()) + unit).formatted(Formatting.GRAY));
             if (change != Change.SAME) {
                 line.append(Text.literal(" → " + range(row.after().min(), row.after().max()) + unit).withColor(0xF7F7FC));
             }
@@ -168,7 +166,7 @@ public final class EquipmentComparisonTooltip {
         }
         comparison.add(Text.empty());
         var result = components(comparison, width);
-        var hints = Text.empty().withColor(0xABBBD4);
+        var hints = Text.empty().formatted(Formatting.GRAY);
         if (hasSame) hints.append(Text.translatable("tooltip.rapidsutils.compare.unchanged", Keycaps.key('V', showUnchanged))).append("   ");
         hints.append(Text.translatable("tooltip.rapidsutils.compare.hide", Keycaps.key('G', false)));
         for (var line : MinecraftClient.getInstance().textRenderer.wrapLines(hints, width)) {
@@ -186,9 +184,13 @@ public final class EquipmentComparisonTooltip {
         }
     }
 
+    private static Text setName(String name) {
+        return name.isBlank() ? Text.translatable("tooltip.rapidsutils.compare.none") : Text.literal(name);
+    }
+
     private static Text quality(ItemSlotTintRenderer.Details item) {
         return Text.literal(item.quality().isBlank() ? "—" : item.quality())
-                .withColor(item.tags().qualityColor().orElse(0xC5D3E4));
+                .withColor(item.tags().qualityColor().orElse(0xAAAAAA));
     }
 
     public static boolean renderPending(DrawContext context, TextRenderer font, List<TooltipComponent> main,

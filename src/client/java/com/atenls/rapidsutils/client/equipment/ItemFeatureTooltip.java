@@ -9,8 +9,7 @@ import java.util.List;
 
 final class ItemFeatureTooltip {
     private static final String PREFIX = "tooltip.rapidsutils.item.";
-    private static final int MUTED = 0xA8B8CF;
-    private static final int GOLD = 0xF5C978;
+    private static final int MUTED = 0xAAAAAA;
 
     private ItemFeatureTooltip() {}
 
@@ -24,7 +23,7 @@ final class ItemFeatureTooltip {
             flags.add(Text.literal("+ ").append(Text.translatable(PREFIX + key)).withColor(0xFFACA1));
         }
         if (!flags.isEmpty()) {
-            lines.add(Text.translatable(PREFIX + "limits").withColor(GOLD));
+            lines.add(Text.translatable(PREFIX + "limits").withColor(MUTED));
             for (int i = 0; i < flags.size(); i += 2) {
                 MutableText line = Text.literal("  ").append(flags.get(i));
                 if (i + 1 < flags.size()) line.append(Text.literal("  ·  ").withColor(MUTED)).append(flags.get(i + 1));
