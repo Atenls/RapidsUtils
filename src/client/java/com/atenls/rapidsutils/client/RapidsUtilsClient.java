@@ -5,6 +5,7 @@ import com.atenls.rapidsutils.client.config.RapidsConfig;
 import com.atenls.rapidsutils.client.equipment.EquipmentAttributeDisplays;
 import com.atenls.rapidsutils.client.equipment.DpimEquipmentReader;
 import com.atenls.rapidsutils.client.render.PlayerVitalsHudRenderer;
+import com.atenls.rapidsutils.client.render.HotbarRenderer;
 import com.atenls.rapidsutils.client.render.ItemSlotTintRenderer;
 import com.atenls.rapidsutils.client.render.RapidsHudRenderer;
 import com.atenls.rapidsutils.state.PlayerVitalsState;
@@ -20,6 +21,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.minecraft.resource.ResourceType;
 import net.minecraft.resource.SynchronousResourceReloader;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.util.Identifier;
@@ -82,6 +84,16 @@ public final class RapidsUtilsClient implements ClientModInitializer {
                 vanilla -> (context, tickCounter) -> {
                 }
         );
+        HudElementRegistry.replaceElement(VanillaHudElements.EXPERIENCE_LEVEL, vanilla -> (context, ticks) -> {
+            var client = MinecraftClient.getInstance();
+            var player = client.player;
+            if (playerVitals.snapshot().isEmpty() || player == null) {
+                vanilla.render(context, ticks);
+            } else if (player.experienceLevel > 0 && client.interactionManager != null
+                    && client.interactionManager.hasExperienceBar()) {
+                HotbarRenderer.level(context, config.hotbarStyle, player.experienceLevel);
+            }
+        });
         PlayerVitalsHudRenderer playerVitalsRenderer = new PlayerVitalsHudRenderer(playerVitals, config);
         HudElementRegistry.attachElementBefore(
                 VanillaHudElements.HEALTH_BAR,

@@ -25,6 +25,7 @@ public final class RapidsConfigScreen extends Screen {
     private int margin;
     private int maxWidth;
     private RapidsConfig.VitalsBarStyle vitalsBarStyle;
+    private RapidsConfig.HotbarStyle hotbarStyle;
     private int topicPage;
 
     public RapidsConfigScreen(Screen parent) {
@@ -40,6 +41,7 @@ public final class RapidsConfigScreen extends Screen {
         this.margin = config.margin;
         this.maxWidth = config.maxWidth;
         this.vitalsBarStyle = config.vitalsBarStyle;
+        this.hotbarStyle = config.hotbarStyle;
     }
 
     @Override
@@ -113,13 +115,19 @@ public final class RapidsConfigScreen extends Screen {
                     vitalsBarStyle = vitalsBarStyle.next();
                     button.setMessage(vitalsBarStyleMessage());
                 })
-                .dimensions(controlX, y + 96, 136, CONTROL_HEIGHT)
+                .dimensions(controlX, y + 96, 96, CONTROL_HEIGHT)
+                .build());
+        addDrawableChild(ButtonWidget.builder(hotbarStyleMessage(), button -> {
+                    hotbarStyle = hotbarStyle.next();
+                    button.setMessage(hotbarStyleMessage());
+                })
+                .dimensions(controlX + 100, y + 96, 96, CONTROL_HEIGHT)
                 .build());
         addDrawableChild(ButtonWidget.builder(cooldownMessage(), button -> {
                     skillCooldowns = !skillCooldowns;
                     button.setMessage(cooldownMessage());
                 })
-                .dimensions(controlX + 144, y + 96, 136, CONTROL_HEIGHT)
+                .dimensions(controlX + 200, y + 96, 80, CONTROL_HEIGHT)
                 .build());
 
         List<String> topicNames = new ArrayList<>(config.topics.keySet());
@@ -197,6 +205,7 @@ public final class RapidsConfigScreen extends Screen {
         config.margin = margin;
         config.maxWidth = maxWidth;
         config.vitalsBarStyle = vitalsBarStyle;
+        config.hotbarStyle = hotbarStyle;
         config.save();
         close();
     }
@@ -240,8 +249,12 @@ public final class RapidsConfigScreen extends Screen {
         return Text.literal("技能冷却：" + (skillCooldowns ? "开启" : "关闭"));
     }
 
+    private Text hotbarStyleMessage() {
+        return Text.literal("快捷栏：" + hotbarStyle + " · " + hotbarStyle.displayName);
+    }
+
     private Text vitalsBarStyleMessage() {
-        return Text.literal("血条样式：" + vitalsBarStyle.displayName());
+        return Text.literal("血条：" + vitalsBarStyle.displayName());
     }
 
     private static float sliderToOpacity(double value) {

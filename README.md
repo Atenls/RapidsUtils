@@ -114,6 +114,16 @@ All six keys are required and must be JSON numbers. Invalid messages are ignored
 
 All six player-vitals numbers use the same character, precision, and scale limits as numeric envelope control fields, preventing extreme exponents from reaching ratio calculations or value formatting.
 
+## Hotbar and experience
+
+Choose **快捷栏** in Mod Menu and save, or set `hotbarStyle` in `config/rapidsutils.json` independently of `vitalsBarStyle`. Missing or unknown styles default to **A**.
+
+- **A · 三层** places a continuous gold experience track between the vitals and the hotbar.
+- **B · 嵌入** uses the bottom edge of the hotbar for experience.
+- **C · 徽章** fills two mirrored tracks from the outside toward the central crest.
+
+When server vitals are active, positive experience levels appear between health and mana. Without vitals, the vanilla level stays in place. The hotbar and offhand frames retain vanilla item positions. Locator and mount jump bars keep their normal rendering.
+
 ## HUD and configuration
 
 The HUD starts at a configurable scaled-screen margin of 5 pixels by default, follows the normal F1 HUD visibility condition, and computes each topic panel independently from its visible content. The hidden topic `hidden_notification` is anchored to the bottom-right corner using that same screen margin while keeping its text left-aligned. Press `H` in game to toggle the HUD; the key can be rebound in Minecraft's Controls screen and the new state is saved immediately. When the server sends `duration: null`, a topic is shown for its configured `displaySeconds` (three seconds by default). A numeric server duration overrides that fallback and is measured in client ticks. Topics without a configured template use the generic recursive JSON display.

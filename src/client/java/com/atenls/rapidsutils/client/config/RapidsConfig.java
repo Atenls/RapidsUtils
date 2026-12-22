@@ -62,6 +62,7 @@ public final class RapidsConfig {
     public int margin = 5;
     public float backgroundOpacity = 0.6F;
     public int maxWidth = 300;
+    public HotbarStyle hotbarStyle = HotbarStyle.A;
     public VitalsBarStyle vitalsBarStyle = VitalsBarStyle.A;
     public Map<String, TopicSettings> topics = new LinkedHashMap<>();
 
@@ -145,6 +146,7 @@ public final class RapidsConfig {
         margin = Math.max(0, Math.min(64, margin));
         backgroundOpacity = Math.max(0.15F, Math.min(0.95F, backgroundOpacity));
         maxWidth = Math.max(140, Math.min(600, maxWidth));
+        if (hotbarStyle == null) hotbarStyle = HotbarStyle.A;
         if (vitalsBarStyle == null) {
             vitalsBarStyle = VitalsBarStyle.A;
         }
@@ -185,6 +187,21 @@ public final class RapidsConfig {
             return DISPLAY_TEMPLATE;
         }
         return topic.startsWith(HIDDEN_TOPIC_PREFIX) ? HIDDEN_TOPIC_TEMPLATE : null;
+    }
+
+    public enum HotbarStyle {
+        A("三层"), B("嵌入"), C("徽章");
+
+        final String displayName;
+
+        HotbarStyle(String displayName) {
+            this.displayName = displayName;
+        }
+
+        HotbarStyle next() {
+            HotbarStyle[] styles = values();
+            return styles[(ordinal() + 1) % styles.length];
+        }
     }
 
     public enum VitalsBarStyle {
