@@ -18,13 +18,13 @@ class VitalsFontTest {
             var atlas = ImageIO.read(stream);
             assertEquals(18 * 9, atlas.getWidth());
             assertEquals(18, atlas.getHeight());
-            String sprites = "0123456789.-KMBE♥♦0123456789.-KMBE";
+            String sprites = "0123456789.-KMBE♥✦0123456789.-KMBE";
             for (int slot = 0; slot < sprites.length(); slot++) {
                 char glyph = sprites.charAt(slot);
                 int width = switch (glyph) {
                     case '.' -> 4;
                     case 'K', 'B', 'E' -> 6;
-                    case '♥', '♦' -> 9;
+                    case '♥', '✦' -> 9;
                     default -> 7;
                 };
                 int outline = slot < 18 ? 0xFF481528 : 0xFF10274D;
@@ -48,6 +48,7 @@ class VitalsFontTest {
                     case '.', '-' -> 1;
                     case 'K', 'M', 'B', 'E' -> 5;
                     case '♥' -> 6;
+                    case '✦' -> 9;
                     default -> 7;
                 };
                 assertEquals(expected, inkRows, "Ink height: " + glyph);

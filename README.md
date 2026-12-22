@@ -94,7 +94,7 @@ The `rapidsclientdata:player` message body is a separate UTF-8 JSON document con
 
 The first valid message activates the player-vitals override. While active, the vanilla health row is suppressed and the health and mana bars share one 182-pixel-wide row in the vanilla health and hunger row position. Each bar occupies roughly 40% of that row: health is aligned left and mana is aligned right.
 
-Select a style in Mod Menu or set `vitalsBarStyle` in `config/rapidsutils.json`. The default **A** uses an 11-pixel beveled frame with a heart on the left and a mana drop on the right. The icons sit outside the measured fill. **B** uses a hairline frame, **C** floats over a narrow track, **D** uses a rounded flat fill, and **E** adds silver end caps. **F** retains the previous nine-pixel misted glass and smooth font.
+Select a style in Mod Menu or set `vitalsBarStyle` in `config/rapidsutils.json`. The default **A** uses an 11-pixel beveled frame with a heart on the left and a four-pointed mana star on the right. The icons sit outside the measured fill. **B** uses a hairline frame, **C** floats over a narrow track, **D** uses a rounded flat fill, and **E** adds silver end caps. **F** retains the previous nine-pixel misted glass and smooth font.
 
 Styles A–E use 5×7 numerals and smaller five-pixel suffixes with a one-pixel burgundy or navy outline, aligned to whole GUI pixels. Oversized values switch to scientific notation. Run `java tools/GenerateVitalsPixels.java` to regenerate the pixel font and icons.
 

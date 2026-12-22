@@ -32,8 +32,16 @@ public class GenerateVitalsPixels {
         }
         icon(atlas, 16, new int[]{0xFFFFB5A5, 0xFFFF5865, 0xFFCE2449, 0xFF852044},
                 ".22.22.", "2122222", "2222222", ".23333.", "..333..", "...4...");
-        icon(atlas, 17, new int[]{0xFFC2FBFF, 0xFF4BDAFF, 0xFF3097F7, 0xFF4054B9},
-                "...2...", "..222..", "..122..", ".21233.", ".23333.", ".33334.", "..444..");
+        icon(atlas, 17, new int[]{0xFFF2FFFF, 0xFF83EEFF, 0xFF40BFFF, 0xFF5684FF, 0xFF957AFF},
+                "....2....",
+                "....2....",
+                "...223...",
+                "..22133..",
+                "322111344",
+                "..32144..",
+                "...344...",
+                "....4....",
+                "....5....");
         ImageIO.write(atlas, "png", new File("src/main/resources/assets/rapidsutils/textures/font/vitals_pixel.png"));
     }
 
@@ -57,10 +65,12 @@ public class GenerateVitalsPixels {
     }
 
     private static void icon(BufferedImage image, int slot, int[] colors, String... rows) {
+        int left = slot * 9 + (9 - rows[0].length()) / 2;
+        int top = (9 - rows.length) / 2;
         for (int y = 0; y < rows.length; y++) {
             for (int x = 0; x < rows[y].length(); x++) {
                 char c = rows[y].charAt(x);
-                if (c != '.') image.setRGB(slot * 9 + x + 1, y + 1, colors[c - '1']);
+                if (c != '.') image.setRGB(left + x, top + y, colors[c - '1']);
             }
         }
     }
