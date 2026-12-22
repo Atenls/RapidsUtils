@@ -32,6 +32,27 @@ public final class RapidsConfig {
 
     public boolean enabled = true;
     public boolean equipmentComparison = true;
+    public GhostSettings ghostPlayers = new GhostSettings();
+
+    public static final class GhostSettings {
+        public boolean enabled = true;
+        public float opacity = 0.45F;
+        public float equipmentOpacity = 0.45F;
+        public float heldItemOpacity = 0.55F;
+        public float nameTagOpacity = 0.75F;
+
+        private static float clamp(float value, float fallback) {
+            return Float.isFinite(value) ? Math.clamp(value, 0.05F, 1F) : fallback;
+        }
+
+        private void sanitize() {
+            opacity = clamp(opacity, 0.45F);
+            equipmentOpacity = clamp(equipmentOpacity, 0.45F);
+            heldItemOpacity = clamp(heldItemOpacity, 0.55F);
+            nameTagOpacity = clamp(nameTagOpacity, 0.75F);
+        }
+    }
+
     public boolean skillCooldowns = true;
     public boolean itemSlotTint = true;
     // Outer-edge opacity; a radial overlay makes the center fully opaque. Zero disables the tint.
@@ -111,6 +132,8 @@ public final class RapidsConfig {
     }
 
     private void sanitize() {
+        if (ghostPlayers == null) ghostPlayers = new GhostSettings();
+        ghostPlayers.sanitize();
         if (itemSlotTintConfigVersion < 1) {
             if (itemSlotTintOpacity == 0.5F) {
                 itemSlotTintOpacity = 0.35F;

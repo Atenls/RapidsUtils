@@ -163,11 +163,14 @@ public final class RapidsConfigScreen extends Screen {
                 .build()).active = topicPage + 1 < pageCount;
 
         int bottomY = height - 26;
+        addDrawableChild(ButtonWidget.builder(Text.literal("跨服玩家"), button ->
+                client.setScreen(new GhostSettingsScreen(this, config)))
+                .dimensions(controlX + 96, bottomY, 88, CONTROL_HEIGHT).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("保存"), button -> saveAndClose())
-                .dimensions(controlX, bottomY, 136, CONTROL_HEIGHT)
+                .dimensions(controlX, bottomY, 88, CONTROL_HEIGHT)
                 .build());
         addDrawableChild(ButtonWidget.builder(Text.literal("取消"), button -> close())
-                .dimensions(controlX + 144, bottomY, 136, CONTROL_HEIGHT)
+                .dimensions(controlX + 192, bottomY, 88, CONTROL_HEIGHT)
                 .build());
     }
 

@@ -1,4 +1,9 @@
 # RapidsUtils
+## Cross-server player opacity
+
+On Paper servers using RapidsGhostPlayers, open Mod Menu → RapidsUtils → 跨服玩家. The four opacity sliders cover the body (45%), armor and cape (45%), held items (55%) and name (75%). Each accepts 5–100%. Disabling the effect restores vanilla rendering. The same values are stored in the ghostPlayers object in config/rapidsutils.json as enabled, opacity, equipmentOpacity, heldItemOpacity and nameTagOpacity (fractions).
+
+The optional rapids:ghosts play payload uses version byte 1 followed by operation 0 (clear), 1 (add) or 2 (remove). Add/remove append a big-endian int entity ID and the two UUID longs. Only a matching remote player already in the client world can be marked. Unload, world change and disconnect clear the relevant markers. Semi-transparent armor and regular held items suppress glint. Specialized renderers and Fabric mesh items may retain their original appearance.
 
 RapidsUtils is a client-only Fabric mod for Minecraft 1.21.11. It receives UTF-8 JSON sent by a Bukkit/Paper server on the `rapidsclientdata:data` and `rapidsclientdata:player` plugin messaging channels and presents server-controlled data in the HUD.
 

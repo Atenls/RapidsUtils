@@ -1,6 +1,9 @@
 package com.atenls.rapidsutils.client.network;
 
 import com.atenls.rapidsutils.client.RapidsUtilsClient;
+import com.atenls.rapidsutils.client.ghost.GhostVisuals;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
+import net.minecraft.client.network.OtherClientPlayerEntity;
 import com.atenls.rapidsutils.client.render.SkillCooldownRenderer;
 import com.atenls.rapidsutils.protocol.DataEnvelopeParser;
 import com.atenls.rapidsutils.protocol.PlayerVitalsParser;
@@ -19,6 +22,16 @@ public final class RapidsDataReceiver {
     }
 
     public static void register(TopicSnapshotStore store, PlayerVitalsState playerVitals) {
+        PayloadTypeRegistry.playS2C().register(GhostPayload.ID, GhostPayload.CODEC);
+        ClientPlayNetworking.registerGlobalReceiver(GhostPayload.ID, (payload, context) ->
+                GhostVisuals.MARKERS.apply(payload.bytes(), id -> {
+                    var world = context.client().world;
+                    return world != null && world.getEntityById(id) instanceof OtherClientPlayerEntity player
+                            ? player.getUuid() : null;
+                }));
+        ClientEntityEvents.ENTITY_UNLOAD.register((entity, world) -> {
+            if (entity instanceof OtherClientPlayerEntity) GhostVisuals.MARKERS.unload(entity.getId());
+        });
         PayloadTypeRegistry.playS2C().register(SkillCooldownPayload.ID, SkillCooldownPayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(SkillCooldownPayload.ID, (payload, context) ->
                 SkillCooldownRenderer.STATE.apply(payload.bytes(), System.nanoTime()));
@@ -54,12 +67,14 @@ public final class RapidsDataReceiver {
             }
         });
         ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE.register((client, world) -> {
+            GhostVisuals.MARKERS.clear();
             store.clear();
             playerVitals.clear();
             SkillCooldownRenderer.STATE.clear();
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             versionReport.onDisconnect();
+            GhostVisuals.MARKERS.clear();
             store.clear();
             playerVitals.clear();
             SkillCooldownRenderer.STATE.clear();

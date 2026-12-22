@@ -2,6 +2,8 @@
   "required": true,
   "package": "com.atenls.rapidsutils.client.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["DrawContextAccessor", "DrawContextMixin", "HandledScreenMixin", "MouseMixin"],
+  "client": ["DrawContextAccessor", "DrawContextMixin", "HandledScreenMixin", "MouseMixin",
+    "GhostBodyMixin", "GhostNameMixin", "GhostLabelCommandMixin",
+    "GhostEquipmentMixin", "GhostCapeMixin", "GhostHeldItemMixin", "GhostItemQueueMixin"],
   "injectors": { "defaultRequire": 1 }
 }
