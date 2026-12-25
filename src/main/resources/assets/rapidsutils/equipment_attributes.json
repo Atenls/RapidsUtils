@@ -351,6 +351,38 @@
     "percent": true,
     "lowerIsBetter": false
   },
+  "ALL_ATTRIBUTE_INCREASE": {
+    "name": "全属性强化",
+    "icon": "✦ ",
+    "suffix": "",
+    "color": 15253312,
+    "percent": false,
+    "lowerIsBetter": false
+  },
+  "ALL_ATTRIBUTE_DEFENSE": {
+    "name": "全属性抗性",
+    "icon": "✦ ",
+    "suffix": "",
+    "color": 15253312,
+    "percent": false,
+    "lowerIsBetter": false
+  },
+  "NULL_DEFENSE": {
+    "name": "无属性抗性",
+    "icon": "",
+    "suffix": "",
+    "color": 16777215,
+    "percent": false,
+    "lowerIsBetter": false
+  },
+  "DARK_ATTACK": {
+    "name": "暗属性攻击",
+    "icon": "⚛ ",
+    "suffix": "",
+    "color": 10485920,
+    "percent": false,
+    "lowerIsBetter": false
+  },
   "DARK_INCREASE": {
     "name": "暗属性强化",
     "icon": "⚛ ",
@@ -364,6 +396,14 @@
     "icon": "⚛ ",
     "suffix": "",
     "color": 10485920,
+    "percent": false,
+    "lowerIsBetter": false
+  },
+  "LIGHT_ATTACK": {
+    "name": "光属性攻击",
+    "icon": "🌟 ",
+    "suffix": "",
+    "color": 16776960,
     "percent": false,
     "lowerIsBetter": false
   },
@@ -383,6 +423,14 @@
     "percent": false,
     "lowerIsBetter": false
   },
+  "FIRE_ATTACK": {
+    "name": "火属性攻击",
+    "icon": "❃ ",
+    "suffix": "",
+    "color": 16736352,
+    "percent": false,
+    "lowerIsBetter": false
+  },
   "FIRE_INCREASE": {
     "name": "火属性强化",
     "icon": "❃ ",
@@ -396,6 +444,14 @@
     "icon": "❃ ",
     "suffix": "",
     "color": 16736352,
+    "percent": false,
+    "lowerIsBetter": false
+  },
+  "ICE_ATTACK": {
+    "name": "冰属性攻击",
+    "icon": "❄ ",
+    "suffix": "",
+    "color": 6356991,
     "percent": false,
     "lowerIsBetter": false
   },
@@ -415,6 +471,14 @@
     "percent": false,
     "lowerIsBetter": false
   },
+  "EARTH_ATTACK": {
+    "name": "地属性攻击",
+    "icon": "⛰ ",
+    "suffix": "",
+    "color": 32768,
+    "percent": false,
+    "lowerIsBetter": false
+  },
   "EARTH_INCREASE": {
     "name": "地属性强化",
     "icon": "⛰ ",
@@ -428,6 +492,14 @@
     "icon": "⛰ ",
     "suffix": "",
     "color": 32768,
+    "percent": false,
+    "lowerIsBetter": false
+  },
+  "LIGHTNING_ATTACK": {
+    "name": "雷属性攻击",
+    "icon": "🌩 ",
+    "suffix": "",
+    "color": 8421631,
     "percent": false,
     "lowerIsBetter": false
   },
