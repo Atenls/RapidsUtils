@@ -245,3 +245,6 @@ The [Build workflow](.github/workflows/build.yml) runs on pushes to `master`, pu
 After pushing the workflow to GitHub, open **Actions → Build → a successful run → Artifacts** and download `rapidsutils-<commit SHA>`. Extract the ZIP and put the contained JAR in the client's `mods` directory. Source and development JARs are excluded. Build artifacts are retained for 30 days, and test reports for 14 days (also uploaded after test failures when available).
 
 To build manually, open **Actions → Build → Run workflow**. The workflow must be present on the default branch for this button to appear. Artifacts belong to individual workflow runs; this workflow does not publish GitHub Releases.
+
+### Menu scrolling
+Hover a RapidsDeluxeMenus scroll-enabled item and scroll up for previous or down for next. Alt, Shift and Ctrl keep their normal behavior. Requires the server channel rapids:menu_scroll and a nonzero rapidsdeluxemenus:scroll LONG in the item PDC. The 11-byte request carries version 1, a big-endian session long, an unsigned raw slot byte and a signed step byte (-1/+1).

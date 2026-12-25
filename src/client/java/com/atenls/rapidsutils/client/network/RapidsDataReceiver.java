@@ -36,6 +36,7 @@ public final class RapidsDataReceiver {
         ClientPlayNetworking.registerGlobalReceiver(SkillCooldownPayload.ID, (payload, context) ->
                 SkillCooldownRenderer.STATE.apply(payload.bytes(), System.nanoTime()));
         VersionReportState versionReport = new VersionReportState();
+        PayloadTypeRegistry.playC2S().register(MenuScrollPayload.ID, MenuScrollPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(RapidsVersionPayload.ID, RapidsVersionPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(RapidsDataPayload.ID, RapidsDataPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(RapidsPlayerPayload.ID, RapidsPlayerPayload.CODEC);

@@ -3,6 +3,12 @@ package com.atenls.rapidsutils.client.mixin;
 import com.atenls.rapidsutils.client.equipment.EquipmentComparisonTooltip;
 import com.atenls.rapidsutils.client.equipment.TooltipScrollHandler;
 import com.atenls.rapidsutils.client.render.ItemSlotTintRenderer;
+import com.atenls.rapidsutils.client.network.MenuScrollPayload;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.item.ItemStack;
@@ -32,7 +38,24 @@ public abstract class HandledScreenMixin implements TooltipScrollHandler {
 
     @Override
     public boolean rapidsutils$scrollTooltip(double mouseX, double mouseY, double vertical) {
-        return rapidsutils$scroll.scroll(getSlotAt(mouseX, mouseY), vertical);
+        Slot slot = getSlotAt(mouseX, mouseY);
+        if (rapidsutils$scroll.scroll(slot, vertical)) return true;
+        if (vertical == 0 || slot == null || slot.inventory instanceof PlayerInventory
+                || !slot.hasStack() || !ClientPlayNetworking.canSend(MenuScrollPayload.ID)) return false;
+        var window = MinecraftClient.getInstance().getWindow();
+        if (InputUtil.isKeyPressed(window, InputUtil.GLFW_KEY_LEFT_ALT)
+                || InputUtil.isKeyPressed(window, InputUtil.GLFW_KEY_RIGHT_ALT)
+                || InputUtil.isKeyPressed(window, InputUtil.GLFW_KEY_LEFT_SHIFT)
+                || InputUtil.isKeyPressed(window, InputUtil.GLFW_KEY_RIGHT_SHIFT)
+                || InputUtil.isKeyPressed(window, InputUtil.GLFW_KEY_LEFT_CONTROL)
+                || InputUtil.isKeyPressed(window, InputUtil.GLFW_KEY_RIGHT_CONTROL)) return false;
+        var custom = slot.getStack().get(DataComponentTypes.CUSTOM_DATA);
+        if (custom == null) return false;
+        long session = custom.copyNbt().getCompoundOrEmpty("PublicBukkitValues")
+                .getLong("rapidsdeluxemenus:scroll", 0L);
+        if (session == 0) return false;
+        ClientPlayNetworking.send(new MenuScrollPayload(session, slot.id, vertical > 0 ? -1 : 1));
+        return true;
     }
 
     @Inject(method = "removed", at = @At("HEAD"))
