@@ -1,5 +1,6 @@
 package com.atenls.rapidsutils.client.mixin;
 
+import com.atenls.rapidsutils.client.RapidsUtilsClient;
 import com.atenls.rapidsutils.client.equipment.EquipmentComparisonTooltip;
 import com.atenls.rapidsutils.client.equipment.TooltipScrollHandler;
 import com.atenls.rapidsutils.client.render.ItemSlotTintRenderer;
@@ -29,6 +30,7 @@ import java.util.List;
 public abstract class HandledScreenMixin implements TooltipScrollHandler {
     @Shadow protected Slot focusedSlot;
     @Unique private Runnable rapidsutils$previousDrawer;
+    @Unique private boolean rapidsutils$warnedMissingScrollChannel;
     @Unique private final EquipmentComparisonTooltip.ScrollState rapidsutils$scroll = new EquipmentComparisonTooltip.ScrollState();
 
     @Shadow
@@ -41,7 +43,7 @@ public abstract class HandledScreenMixin implements TooltipScrollHandler {
         Slot slot = getSlotAt(mouseX, mouseY);
         if (rapidsutils$scroll.scroll(slot, vertical)) return true;
         if (vertical == 0 || slot == null || slot.inventory instanceof PlayerInventory
-                || !slot.hasStack() || !ClientPlayNetworking.canSend(MenuScrollPayload.ID)) return false;
+                || !slot.hasStack()) return false;
         var window = MinecraftClient.getInstance().getWindow();
         if (InputUtil.isKeyPressed(window, InputUtil.GLFW_KEY_LEFT_ALT)
                 || InputUtil.isKeyPressed(window, InputUtil.GLFW_KEY_RIGHT_ALT)
@@ -54,7 +56,14 @@ public abstract class HandledScreenMixin implements TooltipScrollHandler {
         long session = custom.copyNbt().getCompoundOrEmpty("PublicBukkitValues")
                 .getLong("rapidsdeluxemenus:scroll", 0L);
         if (session == 0) return false;
-        ClientPlayNetworking.send(new MenuScrollPayload(session, slot.id, vertical > 0 ? -1 : 1));
+        // A marked slot owns the gesture even while channel registration is pending.
+        // Passing it on would let inventory mods synthesize a click.
+        if (ClientPlayNetworking.canSend(MenuScrollPayload.ID)) {
+            ClientPlayNetworking.send(new MenuScrollPayload(session, slot.id, vertical > 0 ? -1 : 1));
+        } else if (!rapidsutils$warnedMissingScrollChannel) {
+            rapidsutils$warnedMissingScrollChannel = true;
+            RapidsUtilsClient.LOGGER.warn("Ignored menu wheel input: server has not advertised rapids:menu_scroll");
+        }
         return true;
     }
 

@@ -18,7 +18,7 @@ The receiver is registered before the client connects. Fabric advertises the reg
 
 The server does not need Fabric or this mod. It only needs to send the documented Bukkit plugin message payload.
 
-When the server advertises the incoming Plugin Messaging channel `rapidsclientdata:version`, the client sends its mod version once per backend-server join. A Velocity-style switch produces another Game Join without disconnecting the client, so the version is reported again to the new backend. Registration may arrive before or after the world change and Game Join; either order results in one report, while ordinary dimension changes do not trigger another report. The message body is the raw UTF-8 version string, currently `20261221-0130`.
+When the server advertises the incoming Plugin Messaging channel `rapidsclientdata:version`, the client sends its mod version once per backend-server join. A Velocity-style switch produces another Game Join without disconnecting the client, so the version is reported again to the new backend. Registration may arrive before or after the world change and Game Join; either order results in one report, while ordinary dimension changes do not trigger another report. The message body is the raw UTF-8 version string, currently `20261226-0038`.
 
 ## Equipment skill cooldowns
 
@@ -236,7 +236,7 @@ $env:JAVA_HOME = 'D:\MC\jdk-21.0.10'
 .\gradlew.bat build
 ```
 
-The remapped client mod is written to `build/libs/rapidsutils-20261221-0130.jar`.
+The remapped client mod is written to `build/libs/rapidsutils-20261226-0038.jar`.
 
 ### GitHub Actions
 
@@ -247,4 +247,4 @@ After pushing the workflow to GitHub, open **Actions → Build → a successful 
 To build manually, open **Actions → Build → Run workflow**. The workflow must be present on the default branch for this button to appear. Artifacts belong to individual workflow runs; this workflow does not publish GitHub Releases.
 
 ### Menu scrolling
-Hover a RapidsDeluxeMenus scroll-enabled item and scroll up for previous or down for next. Alt, Shift and Ctrl keep their normal behavior. Requires the server channel rapids:menu_scroll and a nonzero rapidsdeluxemenus:scroll LONG in the item PDC. The 11-byte request carries version 1, a big-endian session long, an unsigned raw slot byte and a signed step byte (-1/+1).
+Hover a RapidsDeluxeMenus scroll-enabled item and scroll up for previous or down for next. Alt, Shift and Ctrl keep their normal behavior. Requires the server channel rapids:menu_scroll and a nonzero rapidsdeluxemenus:scroll LONG in the item PDC. Marked slots consume unmodified wheel input before Item Scroller and Mouse Tweaks. If the channel is unavailable, the client drops the gesture and logs a warning once per screen to prevent an unintended click. The 11-byte request carries version 1, a big-endian session long, an unsigned raw slot byte and a signed step byte (-1/+1).
